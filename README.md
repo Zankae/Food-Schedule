@@ -2,7 +2,7 @@
 
 A single-day night-shift food schedule, live macro & micronutrient tracker, 25-minute Bolognese batch cook guide, and calendar-free Stora Coop Bäckebol restock list.
 
-**Live App:** https://zankae.github.io/This-Weeks-Recipe/
+**Live App:** https://zankae.github.io/Food-Schedule/
 
 ## Built around your actual Night-Shift Recomp Plan
 

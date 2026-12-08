@@ -5,7 +5,7 @@ export default defineConfig({
   workers: 1,
   timeout: 35000,
   use: {
-    baseURL: process.env.APP_URL ?? "http://127.0.0.1:4178/This-Weeks-Recipe/",
+    baseURL: process.env.APP_URL ?? "http://127.0.0.1:4178/Food-Schedule/",
     headless: true,
     screenshot: "only-on-failure",
     trace: "retain-on-failure",

@@ -137,7 +137,7 @@ test("iPad flow: single-day Food Schedule, toggles, live nutrients, Bolognese co
   // Verify PWA service worker activates and survives offline reload with saved ticks
   await page.waitForFunction(() =>
     navigator.serviceWorker.controller?.scriptURL.includes(
-      "/This-Weeks-Recipe/sw.js",
+      "/Food-Schedule/sw.js",
     ),
   );
   await context.setOffline(true);
