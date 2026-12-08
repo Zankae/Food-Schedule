@@ -1,113 +1,69 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  BookOpen,
-  CalendarDays,
-  ShoppingBasket,
-  ChartNoAxesCombined,
-  Settings2,
+  Activity,
+  ChefHat,
+  Clock3,
   ExternalLink,
+  Settings2,
+  ShoppingBasket,
 } from "lucide-react";
 import {
-  addDays,
-  buildShopping,
-  scaleRecipe,
-  weekStart,
-  type AppData,
-  type Ingredient,
-  type PlannedMeal,
-  type Recipe,
+  buildRestockShopping,
+  shoppingItemKey,
   type ShoppingRow,
 } from "./domain";
+import {
+  RESTOCK_PRESETS,
+  type FoodScheduleData,
+  type PackInfo,
+  type ScheduleIngredient,
+} from "./scheduleData";
 import { loadData, saveData } from "./storage";
 import {
-  Dialog,
-  ExtraForm,
+  ExtraModal,
   IconButton,
-  IngredientEditor,
-  MealForm,
-  RecipeForm,
-  Settings,
-} from "./components";
-import { Library, RecipeDetail, ShoppingPage, WeekPage } from "./pages";
-import catalogue from "./ingredients.json";
-import starters from "./starters.json";
+  IngredientModal,
+  PackPriceModal,
+  SettingsModal,
+} from "./components/Modals";
+import { SchedulePage } from "./components/SchedulePage";
+import { NutrientsPage } from "./components/NutrientsPage";
+import { BolognesePage } from "./components/BolognesePage";
+import { ShoppingPage } from "./components/ShoppingPage";
 
-type Page = "recipes" | "week" | "shopping" | "nutrients";
+type Page = "today" | "nutrients" | "bolognese" | "shopping";
+
 type Modal =
-  | { type: "recipe"; recipe?: Recipe }
-  | { type: "ingredient"; ingredient?: Ingredient }
-  | { type: "meal"; meal?: PlannedMeal; recipeId?: string; date?: string }
+  | { type: "ingredient"; mealId: string; item?: ScheduleIngredient }
+  | { type: "pack"; row: ShoppingRow }
   | { type: "extra" }
-  | { type: "settings" }
-  | { type: "delete"; recipe: Recipe }
-  | { type: "method" };
+  | { type: "settings" };
+
 const navigation = [
-  { id: "recipes", name: "Recipes", icon: BookOpen },
-  { id: "week", name: "This week", icon: CalendarDays },
-  { id: "shopping", name: "Shopping", icon: ShoppingBasket },
-  { id: "nutrients", name: "Nutrients", icon: ChartNoAxesCombined },
+  { id: "today", name: "Today", icon: Clock3 },
+  { id: "nutrients", name: "Nutrients", icon: Activity },
+  { id: "bolognese", name: "Bolognese", icon: ChefHat },
+  { id: "shopping", name: "Coop List", icon: ShoppingBasket },
 ] as const;
-function MethodForm({
-  initial,
-  onSave,
-  onClose,
-}: {
-  initial: string;
-  onSave: (text: string) => void;
-  onClose: () => void;
-}) {
-  const [text, setText] = useState(initial);
-  return (
-    <Dialog title="Cooking instructions" onClose={onClose}>
-      <form
-        className="modal-body"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSave(text.trim());
-        }}
-      >
-        <label>
-          One step per line
-          <textarea
-            value={text}
-            maxLength={50000}
-            rows={9}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Prepare your ingredients…"
-          />
-        </label>
-        <footer className="modal-actions">
-          <button className="secondary" type="button" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="primary" type="submit">
-            Save instructions
-          </button>
-        </footer>
-      </form>
-    </Dialog>
-  );
-}
+
 export default function AppView() {
-  const [data, setData] = useState<AppData | null>(null),
-    [loadError, setLoadError] = useState(false),
-    [saveError, setSaveError] = useState(false);
-  const [page, setPage] = useState<Page>("recipes"),
-    [selectedId, setSelectedId] = useState<string | null>(null),
-    [modal, setModal] = useState<Modal | null>(null),
-    [week, setWeek] = useState(weekStart);
-  const [stepsDone, setStepsDone] = useState<Record<string, number[]>>({});
+  const [data, setData] = useState<FoodScheduleData | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [page, setPage] = useState<Page>("today");
+  const [modal, setModal] = useState<Modal | null>(null);
+
   const mainRef = useRef<HTMLElement>(null);
   const modalOpener = useRef<HTMLElement | null>(null);
+
   function closeModal() {
     const opener = modalOpener.current;
     setModal(null);
-    // Safari does not focus a button when tapped. Restore the actual opener,
-    // after the app shell is no longer inert, without focusing an input.
     setTimeout(() => {
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     }, 0);
   }
+
   useEffect(() => {
     let active = true;
     loadData()
@@ -121,85 +77,76 @@ export default function AppView() {
       active = false;
     };
   }, []);
+
   useEffect(() => {
-    if (data)
-      void saveData(data)
-        .then(() => setSaveError(false))
-        .catch(() => setSaveError(true));
+    if (!data) return;
+    void saveData(data)
+      .then(() => setSaveError(false))
+      .catch(() => setSaveError(true));
   }, [data]);
+
   useEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
-  }, [page, selectedId]);
-  const recipe = data?.recipes.find((r) => r.id === selectedId);
-  const rows = useMemo(
-    () => (data ? buildShopping(data, week) : []),
-    [data, week],
+  }, [page]);
+
+  const shoppingRows = useMemo(
+    () => (data ? buildRestockShopping(data) : []),
+    [data],
   );
-  function change(fn: (d: AppData) => AppData) {
-    setData((current) => (current ? fn(current) : current));
+  const neededCount = shoppingRows.filter((r) => r.state === "needed").length;
+
+  function change(fn: (d: FoodScheduleData) => FoodScheduleData) {
+    setData((curr) => (curr ? fn(curr) : curr));
   }
-  function updateRecipe(next: Recipe) {
+
+  function toggleList(list: string[], id: string): string[] {
+    return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+  }
+
+  function handleSaveIngredient(
+    mealId: string,
+    item: ScheduleIngredient,
+    pack?: PackInfo,
+  ) {
+    change((d) => {
+      const nextPack = { ...d.packInfo };
+      if (pack) {
+        nextPack[shoppingItemKey(item.name, item.unit)] = pack;
+      }
+      return {
+        ...d,
+        packInfo: nextPack,
+        meals: d.meals.map((meal) => {
+          if (meal.id !== mealId) return meal;
+          const exists = meal.ingredients.some((i) => i.id === item.id);
+          return {
+            ...meal,
+            ingredients: exists
+              ? meal.ingredients.map((i) => (i.id === item.id ? item : i))
+              : [...meal.ingredients, item],
+          };
+        }),
+      };
+    });
+    closeModal();
+  }
+
+  function handleDeleteIngredient(mealId: string, itemId: string) {
     change((d) => ({
       ...d,
-      recipes: d.recipes.map((r) =>
-        r.id === next.id ? { ...next, updatedAt: new Date().toISOString() } : r,
+      meals: d.meals.map((meal) =>
+        meal.id === mealId
+          ? {
+              ...meal,
+              ingredients: meal.ingredients.filter((i) => i.id !== itemId),
+            }
+          : meal,
       ),
     }));
-  }
-  function openRecipe(id: string) {
-    setSelectedId(id);
-    setPage("recipes");
-  }
-  function createRecipe(values: {
-    name: string;
-    servings: number;
-    minutes: number | null;
-    color: Recipe["color"];
-  }) {
-    const next: Recipe = {
-      ...values,
-      id: crypto.randomUUID(),
-      instructions: "",
-      ingredients: [],
-      favorite: false,
-      updatedAt: new Date().toISOString(),
-    };
-    change((d) => ({ ...d, recipes: [...d.recipes, next] }));
-    openRecipe(next.id);
     closeModal();
-    void navigator.storage?.persist?.().catch(() => {});
   }
-  function addStarter(index: number) {
-    const starter = starters[index];
-    const next: Recipe = {
-      id: crypto.randomUUID(),
-      name: starter.name,
-      servings: starter.servings,
-      minutes: starter.minutes,
-      color: starter.color as Recipe["color"],
-      instructions: starter.instructions,
-      favorite: false,
-      updatedAt: new Date().toISOString(),
-      ingredients: starter.ingredients.map(([name, amount]) => {
-        const match = catalogue.find((i) => i[0] === name)!;
-        return {
-          id: crypto.randomUUID(),
-          name: String(name),
-          searchTerm: match[1],
-          category: match[2],
-          unit: match[3] as Ingredient["unit"],
-          amount: Number(amount),
-          packSize: null,
-          packPrice: null,
-          availability: "unchecked",
-          checkedAt: null,
-        };
-      }),
-    };
-    change((d) => ({ ...d, recipes: [...d.recipes, next] }));
-    openRecipe(next.id);
-  }
-  function toggleCheck(row: ShoppingRow, state: "bought" | "pantry") {
+
+  function toggleShoppingCheck(row: ShoppingRow, state: "bought" | "pantry") {
     change((d) => ({
       ...d,
       checks: [
@@ -210,32 +157,42 @@ export default function AppView() {
       ],
     }));
   }
-  if (loadError)
+
+  if (loadError) {
     return (
       <div className="startup">
-        <BookOpen size={42} />
-        <h1>Couldn’t open your recipes</h1>
+        <Clock3 size={42} />
+        <h1>Couldn’t open Food Schedule</h1>
         <p>
-          Your saved data has not been replaced. Close and reopen the app, or
-          try reloading.
+          Your saved schedule was not overwritten. Close and reopen the app, or
+          reload below.
         </p>
         <button className="primary" onClick={() => location.reload()}>
           Reload
         </button>
       </div>
     );
-  if (!data)
+  }
+
+  if (!data) {
     return (
       <div className="startup" role="status">
         <img
           src={`${import.meta.env.BASE_URL}favicon.svg`}
           alt=""
-          width="64"
-          height="64"
+          width="60"
+          height="60"
         />
-        <p>Opening recipes…</p>
+        <p>Loading Food Schedule…</p>
       </div>
     );
+  }
+
+  const editingMeal =
+    modal?.type === "ingredient"
+      ? data.meals.find((m) => m.id === modal.mealId)
+      : undefined;
+
   return (
     <>
       <div
@@ -254,46 +211,44 @@ export default function AppView() {
             href="#"
             onClick={(e) => {
               e.preventDefault();
-              setPage("recipes");
-              setSelectedId(null);
+              setPage("today");
             }}
-            aria-label="This-Weeks-Recipe home"
+            aria-label="Food Schedule home"
           >
             <img
               src={`${import.meta.env.BASE_URL}favicon.svg`}
-              width="42"
-              height="42"
+              width="40"
+              height="40"
               alt=""
             />
             <span>
-              This-Weeks-
+              Food
               <br />
-              Recipe
+              Schedule
             </span>
           </a>
+
           <nav aria-label="Main navigation">
             {navigation.map(({ id, name, icon: Icon }) => (
               <button
                 key={id}
+                type="button"
                 className={`nav-item ${page === id ? "active" : ""}`}
                 aria-current={page === id ? "page" : undefined}
                 aria-label={name}
-                onClick={() => {
-                  setPage(id);
-                  if (id === "recipes") setSelectedId(null);
-                }}
+                onClick={() => setPage(id)}
               >
-                <Icon size={22} strokeWidth={1.8} />
+                <Icon size={21} strokeWidth={1.85} />
                 <span>{name}</span>
-                {id === "shopping" &&
-                  rows.some((r) => r.state === "needed") && (
-                    <span className="nav-count" aria-hidden="true">
-                      {rows.filter((r) => r.state === "needed").length}
-                    </span>
-                  )}
+                {id === "shopping" && neededCount > 0 && (
+                  <span className="nav-count" aria-hidden="true">
+                    {neededCount}
+                  </span>
+                )}
               </button>
             ))}
           </nav>
+
           <div className="sidebar-bottom">
             <a
               className="store-link"
@@ -310,309 +265,284 @@ export default function AppView() {
               <ExternalLink size={14} />
             </a>
             <button
+              type="button"
               className="settings-link"
               onClick={() => setModal({ type: "settings" })}
             >
-              <Settings2 size={20} /> Settings & backup
+              <Settings2 size={19} /> Settings & backup
             </button>
           </div>
         </aside>
+
         <div className="content-shell">
           <header className="mobile-header">
             <a
               href="#"
               onClick={(e) => {
                 e.preventDefault();
-                setPage("recipes");
-                setSelectedId(null);
+                setPage("today");
               }}
             >
               <img
                 src={`${import.meta.env.BASE_URL}favicon.svg`}
                 alt=""
-                width="32"
-                height="32"
+                width="30"
+                height="30"
               />
-              <span>This-Weeks-Recipe</span>
+              <span>Food Schedule</span>
             </a>
             <IconButton
               label="Settings & backup"
               onClick={() => setModal({ type: "settings" })}
             >
-              <Settings2 size={22} />
+              <Settings2 size={21} />
             </IconButton>
           </header>
+
           {saveError && (
             <div role="alert" className="save-warning">
-              Your latest changes couldn’t be saved on this device. Keep the app
-              open and export a backup.
-              <button onClick={() => setModal({ type: "settings" })}>
+              Latest changes couldn’t be saved on this device.
+              <button
+                type="button"
+                onClick={() => setModal({ type: "settings" })}
+              >
                 Export backup
               </button>
             </div>
           )}
-          <main
-            ref={mainRef}
-            id="main-content"
-            className={`main-content ${page === "nutrients" ? "nutrients-main" : ""}`}
-          >
-            {page === "nutrients" && (
-              <div className="wip">
-                <h1>Work In Progress</h1>
-              </div>
-            )}
-            {page === "recipes" && !recipe && (
-              <Library
-                recipes={data.recipes}
-                onNew={() => setModal({ type: "recipe" })}
-                onOpen={openRecipe}
-                onUpdate={updateRecipe}
-                onStarter={addStarter}
-              />
-            )}
-            {page === "recipes" && recipe && (
-              <RecipeDetail
-                recipe={recipe}
-                onBack={() => setSelectedId(null)}
-                onUpdate={updateRecipe}
-                onDetails={() => setModal({ type: "recipe", recipe })}
-                onDelete={() => setModal({ type: "delete", recipe })}
-                onDuplicate={() => {
-                  const copy: Recipe = {
-                    ...recipe,
-                    id: crypto.randomUUID(),
-                    name: `${recipe.name.slice(0, 140)} (copy)`,
-                    ingredients: recipe.ingredients.map((i) => ({
-                      ...i,
-                      id: crypto.randomUUID(),
-                    })),
-                    updatedAt: new Date().toISOString(),
-                  };
-                  change((d) => ({ ...d, recipes: [...d.recipes, copy] }));
-                  openRecipe(copy.id);
-                }}
-                onPlan={() => setModal({ type: "meal", recipeId: recipe.id })}
-                onIngredient={(id) =>
-                  setModal({
-                    type: "ingredient",
-                    ingredient: recipe.ingredients.find((i) => i.id === id),
-                  })
-                }
-                onMethod={() => setModal({ type: "method" })}
-                done={stepsDone[recipe.id] ?? []}
-                onStep={(i) =>
-                  setStepsDone((p) => {
-                    const previous = p[recipe.id] ?? [];
-                    return {
-                      ...p,
-                      [recipe.id]: previous.includes(i)
-                        ? previous.filter((n) => n !== i)
-                        : [...previous, i],
-                    };
-                  })
-                }
-              />
-            )}
-            {page === "week" && (
-              <WeekPage
+
+          <main ref={mainRef} id="main-content" className="main-content">
+            {page === "today" && (
+              <SchedulePage
                 data={data}
-                week={week}
-                onWeek={setWeek}
-                onMeal={(date, meal) => setModal({ type: "meal", date, meal })}
-                onShopping={() => setPage("shopping")}
-                onNewRecipe={() => {
-                  setPage("recipes");
-                  setModal({ type: "recipe" });
-                }}
-                onRepeat={() =>
+                onSetDinnerMode={(dinnerMode) =>
                   change((d) => ({
                     ...d,
-                    meals: [
-                      ...d.meals,
-                      ...d.meals
-                        .filter(
-                          (m) => m.date >= addDays(week, -7) && m.date < week,
-                        )
-                        .map((m) => ({
-                          ...m,
-                          id: crypto.randomUUID(),
-                          date: addDays(m.date, 7),
-                        })),
-                    ],
+                    daySettings: { ...d.daySettings, dinnerMode },
                   }))
                 }
-              />
-            )}
-            {page === "shopping" && (
-              <ShoppingPage
-                rows={rows}
-                week={week}
-                onWeek={setWeek}
-                onAdd={() => setModal({ type: "extra" })}
-                onCheck={toggleCheck}
-                onReset={() =>
+                onToggleWorkDay={() =>
                   change((d) => ({
                     ...d,
-                    checks: d.checks.filter(
-                      (c) => !rows.some((r) => r.key === c.key),
+                    daySettings: {
+                      ...d.daySettings,
+                      isWorkDay: !d.daySettings.isWorkDay,
+                    },
+                  }))
+                }
+                onSetBeefFat={(beefFat) =>
+                  change((d) => ({
+                    ...d,
+                    daySettings: { ...d.daySettings, beefFat },
+                  }))
+                }
+                onToggleSplitPreGym={() =>
+                  change((d) => ({
+                    ...d,
+                    daySettings: {
+                      ...d.daySettings,
+                      splitPreGym: !d.daySettings.splitPreGym,
+                    },
+                  }))
+                }
+                onToggleBakingSoda={() =>
+                  change((d) => ({
+                    ...d,
+                    daySettings: {
+                      ...d.daySettings,
+                      includeBakingSoda: !d.daySettings.includeBakingSoda,
+                    },
+                  }))
+                }
+                onToggleEaten={(mealId) =>
+                  change((d) => ({
+                    ...d,
+                    eatenMealIds: toggleList(d.eatenMealIds, mealId),
+                  }))
+                }
+                onToggleSkipMeal={(mealId) =>
+                  change((d) => ({
+                    ...d,
+                    skippedMealIds: toggleList(d.skippedMealIds, mealId),
+                    eatenMealIds: d.eatenMealIds.filter((id) => id !== mealId),
+                  }))
+                }
+                onToggleSupplement={(suppId) =>
+                  change((d) => ({
+                    ...d,
+                    takenSupplementIds: toggleList(
+                      d.takenSupplementIds,
+                      suppId,
                     ),
                   }))
                 }
+                onResetDay={() =>
+                  change((d) => ({
+                    ...d,
+                    eatenMealIds: [],
+                    takenSupplementIds: [],
+                  }))
+                }
+                onEditIngredient={(mealId, item) =>
+                  setModal({ type: "ingredient", mealId, item })
+                }
+                onAddIngredient={(mealId) =>
+                  setModal({ type: "ingredient", mealId })
+                }
+                onOpenNutrients={() => setPage("nutrients")}
+                onOpenBolognese={() => setPage("bolognese")}
+              />
+            )}
+
+            {page === "nutrients" && <NutrientsPage data={data} />}
+
+            {page === "bolognese" && (
+              <BolognesePage
+                data={data}
+                onSetPortions={(portions) =>
+                  change((d) => ({ ...d, bologneseBatchPortions: portions }))
+                }
+                onSetBeefFat={(beefFat) =>
+                  change((d) => ({
+                    ...d,
+                    daySettings: { ...d.daySettings, beefFat },
+                  }))
+                }
+                onToggleBakingSoda={() =>
+                  change((d) => ({
+                    ...d,
+                    daySettings: {
+                      ...d.daySettings,
+                      includeBakingSoda: !d.daySettings.includeBakingSoda,
+                    },
+                  }))
+                }
+                onToggleStep={(step) =>
+                  change((d) => ({
+                    ...d,
+                    cookedSteps: d.cookedSteps.includes(step)
+                      ? d.cookedSteps.filter((x) => x !== step)
+                      : [...d.cookedSteps, step],
+                  }))
+                }
+                onResetCook={() => change((d) => ({ ...d, cookedSteps: [] }))}
+                onShopPot={() => {
+                  change((d) => ({
+                    ...d,
+                    restockPreset: "bolognese-pot",
+                    restockCounts: {
+                      bolognesePortions: d.bologneseBatchPortions,
+                      kvargBowls: 0,
+                      workSandwiches: 0,
+                      eggKesoMeals: 0,
+                      preGymShakes: 0,
+                    },
+                  }));
+                  setPage("shopping");
+                }}
+              />
+            )}
+
+            {page === "shopping" && (
+              <ShoppingPage
+                data={data}
+                onSelectPreset={(preset) =>
+                  change((d) => ({
+                    ...d,
+                    restockPreset: preset,
+                    restockCounts:
+                      RESTOCK_PRESETS[preset].counts ?? d.restockCounts,
+                  }))
+                }
+                onUpdateCounts={(restockCounts) =>
+                  change((d) => ({
+                    ...d,
+                    restockPreset: "custom",
+                    restockCounts,
+                  }))
+                }
+                onCheck={toggleShoppingCheck}
+                onResetTicks={() => change((d) => ({ ...d, checks: [] }))}
+                onEditPrice={(row) => setModal({ type: "pack", row })}
+                onAddExtra={() => setModal({ type: "extra" })}
                 onRemoveExtra={(ids) =>
                   change((d) => ({
                     ...d,
                     extras: d.extras.filter((e) => !ids.includes(e.id)),
                   }))
                 }
-                onPlan={() => setPage("week")}
               />
             )}
           </main>
         </div>
       </div>
-      {modal?.type === "recipe" && (
-        <RecipeForm
-          initial={modal.recipe}
-          onClose={() => closeModal()}
-          onSave={(values) => {
-            if (modal.recipe) {
-              updateRecipe({
-                ...scaleRecipe(modal.recipe, values.servings),
-                ...values,
-              });
-              closeModal();
-            } else createRecipe(values);
-          }}
-        />
-      )}
-      {modal?.type === "ingredient" && recipe && (
-        <IngredientEditor
-          initial={modal.ingredient}
-          suggestions={data.recipes.flatMap((r) => r.ingredients)}
-          onClose={() => closeModal()}
-          onSave={(ingredient) => {
-            updateRecipe({
-              ...recipe,
-              ingredients: modal.ingredient
-                ? recipe.ingredients.map((i) =>
-                    i.id === ingredient.id ? ingredient : i,
-                  )
-                : [...recipe.ingredients, ingredient],
-            });
-            closeModal();
-          }}
+
+      {modal?.type === "ingredient" && editingMeal && (
+        <IngredientModal
+          mealName={editingMeal.name}
+          initial={modal.item}
+          packInfo={
+            modal.item
+              ? data.packInfo[
+                  shoppingItemKey(modal.item.name, modal.item.unit)
+                ]
+              : undefined
+          }
+          onClose={closeModal}
+          onSave={(item, pack) =>
+            handleSaveIngredient(modal.mealId, item, pack)
+          }
           onDelete={
-            modal.ingredient
-              ? () => {
-                  updateRecipe({
-                    ...recipe,
-                    ingredients: recipe.ingredients.filter(
-                      (i) => i.id !== modal.ingredient?.id,
-                    ),
-                  });
-                  closeModal();
-                }
+            modal.item
+              ? () => handleDeleteIngredient(modal.mealId, modal.item!.id)
               : undefined
           }
         />
       )}
-      {modal?.type === "meal" && (
-        <MealForm
-          recipes={data.recipes}
-          week={week}
-          initial={modal.meal}
-          recipeId={modal.recipeId}
-          date={modal.date}
-          onClose={() => closeModal()}
-          onSave={(meal) => {
+
+      {modal?.type === "pack" && (
+        <PackPriceModal
+          name={modal.row.name}
+          unit={modal.row.unit}
+          searchTerm={modal.row.searchTerm}
+          initial={data.packInfo[modal.row.itemKey]}
+          onClose={closeModal}
+          onSave={(itemKey, pack) => {
             change((d) => ({
               ...d,
-              meals: modal.meal
-                ? d.meals.map((m) => (m.id === meal.id ? meal : m))
-                : [...d.meals, meal],
+              packInfo: { ...d.packInfo, [itemKey]: pack },
             }));
-            setWeek(weekStart(meal.date));
             closeModal();
           }}
-          onDelete={
-            modal.meal
-              ? () => {
-                  change((d) => ({
-                    ...d,
-                    meals: d.meals.filter((m) => m.id !== modal.meal?.id),
-                  }));
-                  closeModal();
-                }
-              : undefined
-          }
         />
       )}
+
       {modal?.type === "extra" && (
-        <ExtraForm
-          onClose={() => closeModal()}
+        <ExtraModal
+          onClose={closeModal}
           onSave={(name, amount, unit, category) => {
             change((d) => ({
               ...d,
               extras: [
                 ...d.extras,
-                { id: crypto.randomUUID(), week, name, amount, unit, category },
+                { id: crypto.randomUUID(), name, amount, unit, category },
               ],
             }));
             closeModal();
           }}
         />
       )}
+
       {modal?.type === "settings" && (
-        <Settings
+        <SettingsModal
           data={data}
-          onClose={() => closeModal()}
+          onClose={closeModal}
+          onUpdateTargets={(targets) => change((d) => ({ ...d, targets }))}
           onRestore={async (next) => {
             await saveData(next);
             setData(next);
-            setSelectedId(null);
-            setPage("recipes");
+            setPage("today");
             setSaveError(false);
-          }}
-        />
-      )}
-      {modal?.type === "delete" && (
-        <Dialog title="Delete recipe?" onClose={() => closeModal()}>
-          <div className="modal-body">
-            <p>
-              <strong>{modal.recipe.name}</strong> will be removed from your
-              recipes and every weekly plan. This cannot be undone.
-            </p>
-            <footer className="modal-actions">
-              <button className="secondary" onClick={() => closeModal()}>
-                Cancel
-              </button>
-              <button
-                className="danger"
-                onClick={() => {
-                  const id = modal.recipe.id;
-                  change((d) => ({
-                    ...d,
-                    recipes: d.recipes.filter((r) => r.id !== id),
-                    meals: d.meals.filter((m) => m.recipeId !== id),
-                  }));
-                  setSelectedId(null);
-                  closeModal();
-                }}
-              >
-                Delete recipe
-              </button>
-            </footer>
-          </div>
-        </Dialog>
-      )}
-      {modal?.type === "method" && recipe && (
-        <MethodForm
-          initial={recipe.instructions}
-          onClose={() => closeModal()}
-          onSave={(instructions) => {
-            updateRecipe({ ...recipe, instructions });
-            setStepsDone((p) => ({ ...p, [recipe.id]: [] }));
-            closeModal();
           }}
         />
       )}

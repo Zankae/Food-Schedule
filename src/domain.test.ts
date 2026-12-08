@@ -1,170 +1,123 @@
 import { describe, it, expect } from "vitest";
 import {
-  ingredientCost,
-  buildShopping,
-  scaleRecipe,
-  type Ingredient,
-  type Recipe,
-  type AppData,
+  buildRestockShopping,
+  calcDaySummary,
+  calcNutrientContributors,
+  getShiftClockState,
+  resolveSupplements,
+  timeToShiftMinutes,
 } from "./domain";
+import { createDefaultScheduleData } from "./scheduleData";
 
-export const rice: Ingredient = {
-  id: "rice",
-  name: "Rice",
-  searchTerm: "ris",
-  category: "Pantry",
-  amount: 120,
-  unit: "g",
-  packSize: 500,
-  packPrice: 35,
-  availability: "unchecked",
-  checkedAt: null,
-};
-
-describe("ingredient cost", () => {
-  it("calculates only the fraction of a purchased pack used in the recipe", () => {
-    expect(ingredientCost(rice)).toBeCloseTo((35 * 120) / 500);
+describe("Food Schedule nutrition & night-shift engine", () => {
+  it("calculates Bolognese work-day macros and potassium close to the plan targets", () => {
+    const data = createDefaultScheduleData();
+    const summary = calcDaySummary(data, false);
+    expect(summary.planned.kcal).toBeGreaterThan(2450);
+    expect(summary.planned.kcal).toBeLessThan(2600);
+    expect(summary.planned.protein).toBeGreaterThan(195);
+    expect(summary.planned.protein).toBeLessThan(215);
+    expect(summary.planned.fat).toBeGreaterThan(75);
+    expect(summary.planned.fat).toBeLessThan(85);
+    expect(summary.planned.potassium).toBeGreaterThan(3800);
+    expect(summary.planned.potassium).toBeLessThan(5200);
   });
-  it("keeps an unknown price distinct from a genuine zero price", () => {
-    expect(ingredientCost({ ...rice, packPrice: null })).toBeNull();
-    expect(ingredientCost({ ...rice, packPrice: 0 })).toBe(0);
-    expect(ingredientCost({ ...rice, packSize: 0 })).toBeNull();
-  });
-});
 
-const recipe: Recipe = {
-  id: "meal",
-  name: "Rice bowl",
-  servings: 2,
-  minutes: 20,
-  ingredients: [rice],
-  instructions: "",
-  favorite: false,
-  color: "sage",
-  updatedAt: "2026-10-26",
-};
-const data: AppData = {
-  recipes: [recipe],
-  meals: [
-    {
-      id: "mon",
-      recipeId: "meal",
-      date: "2026-10-26",
-      servings: 4,
-      slot: "Dinner",
-    },
-    {
-      id: "tue",
-      recipeId: "meal",
-      date: "2026-10-27",
-      servings: 6,
-      slot: "Lunch",
-    },
-    {
-      id: "next",
-      recipeId: "meal",
-      date: "2026-11-02",
-      servings: 2,
-      slot: "Dinner",
-    },
-  ],
-  extras: [],
-  checks: [],
-};
+  it("drops calories and fat accurately when switching 10% beef to 5% beef", () => {
+    const data10 = createDefaultScheduleData();
+    const data5 = createDefaultScheduleData();
+    data5.daySettings.beefFat = "5%";
 
-describe("weekly shopping", () => {
-  it("combines planned portions for the selected week and rounds up whole packs", () => {
-    const rows = buildShopping(data, "2026-10-26");
-    expect(rows).toHaveLength(1);
-    expect(rows[0].amount).toBe((120 * (4 + 6)) / 2);
-    expect(rows[0].packs).toBe(2);
-    expect(rows[0].buyCost).toBe(2 * 35);
-    expect(rows[0].state).toBe("needed");
+    const s10 = calcDaySummary(data10, false);
+    const s5 = calcDaySummary(data5, false);
+
+    expect(s10.planned.kcal - s5.planned.kcal).toBeCloseTo(105, 0);
+    expect(s10.planned.fat - s5.planned.fat).toBeCloseTo(12.5, 1);
   });
-  it("converts kg to grams before combining and keeps pieces separate", () => {
-    const rows = buildShopping(
-      {
-        ...data,
-        recipes: [
-          {
-            ...recipe,
-            ingredients: [
-              rice,
-              { ...rice, id: "kg", amount: 0.12, unit: "kg", packSize: 0.5 },
-              {
-                ...rice,
-                id: "piece",
-                amount: 1,
-                unit: "pcs",
-                packPrice: null,
-                packSize: null,
-              },
-            ],
-          },
-        ],
-      },
-      "2026-10-26",
-    );
-    expect(rows).toHaveLength(2);
-    expect(rows.find((r) => r.unit === "g")?.amount).toBe(
-      (120 * 2 * (4 + 6)) / 2,
+
+  it("recalculates Kvarg day-off totals and activates non-beef supplements", () => {
+    const data = createDefaultScheduleData();
+    data.daySettings.dinnerMode = "kvarg";
+    data.daySettings.isWorkDay = false;
+
+    const summary = calcDaySummary(data, false);
+    expect(summary.planned.kcal).toBeGreaterThan(1900);
+    expect(summary.planned.kcal).toBeLessThan(2080);
+    expect(summary.planned.protein).toBeGreaterThan(155);
+
+    const supps = resolveSupplements(data);
+    expect(supps.find((s) => s.id === "zinc")?.status).toBe("take");
+    expect(supps.find((s) => s.id === "b-complex")?.status).toBe("take");
+    expect(supps.find((s) => s.id === "vit-d")?.targetSlotId).toBe("egg-keso");
+  });
+
+  it("marks Zinc, B-Complex, and Potassium as covered on Bolognese days", () => {
+    const data = createDefaultScheduleData();
+    const supps = resolveSupplements(data);
+    expect(supps.find((s) => s.id === "zinc")?.status).toBe("covered");
+    expect(supps.find((s) => s.id === "b-complex")?.status).toBe("covered");
+    expect(supps.find((s) => s.id === "potassium")?.status).toBe("covered");
+    expect(supps.find((s) => s.id === "vit-d")?.targetSlotId).toBe(
+      "work-sandwich",
     );
   });
-  it("invalidates a checked item if its required quantity changes", () => {
-    const row = buildShopping(data, "2026-10-26")[0];
-    expect(row).toBeDefined();
-    const checked = {
-      ...data,
-      checks: [
-        { key: row.key, signature: row.signature, state: "bought" as const },
-      ],
+
+  it("computes per-ingredient contributors for vitamins and minerals", () => {
+    const data = createDefaultScheduleData();
+    const summary = calcDaySummary(data, false);
+    const vitCSources = calcNutrientContributors(
+      summary.meals,
+      summary.supplements,
+      "vitC",
+      false,
+      "planned",
+    );
+    expect(vitCSources.length).toBeGreaterThan(0);
+    expect(vitCSources[0].label).toMatch(/paprika/i);
+  });
+
+  it("maps night-shift times across midnight (14:00 = 0, 04:30 = 870, 05:00 = 900)", () => {
+    expect(timeToShiftMinutes("14:00")).toBe(0);
+    expect(timeToShiftMinutes("18:00")).toBe(240);
+    expect(timeToShiftMinutes("01:00")).toBe(660);
+    expect(timeToShiftMinutes("04:30")).toBe(870);
+    expect(timeToShiftMinutes("05:00")).toBe(900);
+
+    const sleepState = getShiftClockState(new Date("2026-12-07T08:00:00"), [
+      { id: "work-sandwich", time: "18:00", name: "Work Sandwich" },
+    ]);
+    expect(sleepState.phase).toBe("sleep");
+    expect(sleepState.nextLabel).toContain("14:00");
+  });
+
+  it("aggregates restock shopping list without a calendar and invalidates stale checks", () => {
+    const data = createDefaultScheduleData();
+    const rows = buildRestockShopping(data);
+    const beef = rows.find((r) => r.name.includes("Nötfärs"));
+    expect(beef?.amount).toBe(1000);
+
+    data.packInfo[beef!.itemKey] = {
+      packSize: 500,
+      packPrice: 69.9,
+      availability: "found",
+      checkedAt: "2026-12-07T00:00:00Z",
     };
-    expect(buildShopping(checked, "2026-10-26")[0].state).toBe("bought");
-    expect(
-      buildShopping(
-        { ...checked, meals: data.meals.slice(0, 1) },
-        "2026-10-26",
-      )[0].state,
-    ).toBe("needed");
-  });
-  it("does not treat missing prices as zero or invent a price from conflicting packs", () => {
-    const missing = buildShopping(
-      {
-        ...data,
-        recipes: [{ ...recipe, ingredients: [{ ...rice, packPrice: null }] }],
-      },
-      "2026-10-26",
-    )[0];
-    expect(missing).toBeDefined();
-    expect(missing.buyCost).toBeNull();
-    const conflict = buildShopping(
-      {
-        ...data,
-        recipes: [
-          {
-            ...recipe,
-            ingredients: [rice, { ...rice, id: "other", packPrice: 45 }],
-          },
-        ],
-      },
-      "2026-10-26",
-    )[0];
-    expect(conflict.priceConflict).toBe(true);
-    expect(conflict.buyCost).toBeNull();
-  });
-});
+    const priced = buildRestockShopping(data).find(
+      (r) => r.itemKey === beef!.itemKey,
+    )!;
+    expect(priced.packs).toBe(2);
+    expect(priced.buyCost).toBeCloseTo(139.8, 2);
 
-describe("recipe scaling", () => {
-  it("scales ingredient amounts but not package size or package price", () => {
-    const result = scaleRecipe(recipe, 5);
-    expect(result.servings).toBe(5);
-    expect(result.ingredients[0].amount).toBe((120 * 5) / 2);
-    expect(result.ingredients[0].packSize).toBe(500);
-    expect(result.ingredients[0].packPrice).toBe(35);
-    expect(recipe.ingredients[0].amount).toBe(120);
-  });
-  it("rejects invalid serving counts", () => {
-    expect(() => scaleRecipe(recipe, 0)).toThrow();
-    expect(() => scaleRecipe(recipe, Number.NaN)).toThrow();
+    data.checks = [
+      { key: priced.key, signature: priced.signature, state: "bought" },
+    ];
+    expect(
+      buildRestockShopping(data).find((r) => r.itemKey === beef!.itemKey)?.state,
+    ).toBe("bought");
+
+    data.restockCounts.bolognesePortions = 8;
+    expect(
+      buildRestockShopping(data).find((r) => r.itemKey === beef!.itemKey)?.state,
+    ).toBe("needed");
   });
 });

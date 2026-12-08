@@ -1,62 +1,39 @@
 import { describe, it, expect } from "vitest";
-import { loadData, saveData, makeBackup, parseBackup } from "./storage";
-import { emptyData } from "./domain";
+import { loadData, makeBackup, parseBackup, saveData } from "./storage";
+import { createDefaultScheduleData } from "./scheduleData";
 
-describe("local recipe storage and backups", () => {
-  it("round-trips a locally saved shopping item", async () => {
-    const data = {
-      ...emptyData(),
+describe("Food Schedule storage and backups", () => {
+  it("loads the default night-shift schedule when storage is empty and round-trips edits", async () => {
+    const initial = await loadData();
+    expect(initial.meals.some((m) => m.id === "dinner-bolognese")).toBe(true);
+
+    const updated = {
+      ...initial,
+      daySettings: {
+        ...initial.daySettings,
+        dinnerMode: "kvarg" as const,
+        isWorkDay: false,
+      },
       extras: [
         {
-          id: "extra",
-          week: "2026-10-26",
-          name: "Milk",
-          amount: 1.5,
-          unit: "l" as const,
-          category: "Dairy & eggs",
+          id: "coffee",
+          name: "Black coffee beans",
+          amount: 500,
+          unit: "g" as const,
+          category: "Pantry",
         },
       ],
     };
-    await saveData(data);
-    expect(await loadData()).toEqual(data);
+    await saveData(updated);
+    expect(await loadData()).toEqual(updated);
   });
-  it("round-trips a valid app-specific backup", () => {
-    expect(parseBackup(makeBackup(emptyData()))).toEqual(emptyData());
-  });
-  it("rejects unrelated files, invalid amounts and broken recipe references", () => {
-    expect(() => parseBackup('{"app":"another-app"}')).toThrow();
-    expect(() =>
-      parseBackup(
-        makeBackup({
-          ...emptyData(),
-          extras: [
-            {
-              id: "x",
-              week: "2026-10-26",
-              name: "Milk",
-              amount: -1,
-              unit: "l",
-              category: "Other",
-            },
-          ],
-        }),
-      ),
-    ).toThrow();
-    expect(() =>
-      parseBackup(
-        makeBackup({
-          ...emptyData(),
-          meals: [
-            {
-              id: "x",
-              recipeId: "missing",
-              servings: 1,
-              date: "2026-10-26",
-              slot: "Dinner",
-            },
-          ],
-        }),
-      ),
-    ).toThrow();
+
+  it("round-trips Food Schedule backups and rejects unrelated or malformed files", () => {
+    const fresh = createDefaultScheduleData();
+    expect(parseBackup(makeBackup(fresh))).toEqual(fresh);
+    expect(() => parseBackup('{"app":"This-Weeks-Recipe"}')).toThrow(
+      /Food Schedule backup/,
+    );
+    expect(() => parseBackup("not json")).toThrow();
   });
 });

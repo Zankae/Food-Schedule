@@ -1,116 +1,140 @@
 import { test, expect } from "@playwright/test";
 
-test("iPad flow: recipe, ingredients, costs, plan, shopping, saved state and offline reopen", async ({
+test("iPad flow: single-day Food Schedule, toggles, live nutrients, Bolognese cook mode, Coop list, backup & offline reload", async ({
   page,
   context,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+
   await page.goto("./");
+  await expect(page).toHaveTitle("Food Schedule");
   await expect(
-    page.getByRole("heading", { name: "Recipes", exact: true }),
+    page.getByRole("heading", { name: "Food Schedule", exact: true }),
   ).toBeVisible();
-  expect(
-    await page
-      .locator("main")
-      .evaluate((e) => e.scrollHeight <= e.clientHeight + 1),
-  ).toBeTruthy();
-  await page.getByRole("button", { name: "Nutrients", exact: true }).click();
+
+  // Verify single-day night-shift meals are visible and no calendar exists
   await expect(
-    page.getByRole("heading", { name: "Work In Progress" }),
-  ).toBeVisible();
-  expect(
-    await page
-      .locator("main")
-      .evaluate((e) => e.scrollHeight <= e.clientHeight + 1),
-  ).toBeTruthy();
-  await page.getByRole("button", { name: "Recipes", exact: true }).click();
-  await page.getByRole("button", { name: "New recipe", exact: true }).click();
-  let dialog = page.getByRole("dialog");
-  await expect(
-    dialog.getByRole("button", { name: "Close dialog" }),
-  ).toBeFocused();
-  await dialog
-    .getByLabel("Recipe name", { exact: true })
-    .fill("My test rice bowl");
-  await dialog.getByRole("button", { name: "Create recipe" }).click();
-  await page
-    .getByRole("button", { name: "Add ingredient", exact: true })
-    .click();
-  dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Ingredient name")).not.toBeFocused();
-  await dialog.getByLabel("Ingredient name").fill("Rice");
-  await dialog.getByLabel("Amount", { exact: true }).fill("300");
-  await dialog.getByText("Pack price (optional)", { exact: true }).click();
-  await dialog.getByLabel("Pack size (g)", { exact: true }).fill("500");
-  await dialog.getByLabel("Price per pack (kr)", { exact: true }).fill("35,50");
-  await dialog
-    .getByRole("combobox", { name: "Availability", exact: true })
-    .selectOption("found");
-  await dialog.getByRole("button", { name: "Add to recipe" }).click();
-  await expect(
-    page.getByRole("button", { name: "Edit Rice", exact: true }),
+    page.getByRole("heading", { name: "Work Sandwich", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Add ingredient", exact: true }),
-  ).toBeFocused();
-  await expect(page.getByText("21,30 kr", { exact: true })).toBeVisible();
-  await page
-    .getByRole("button", { name: "More servings", exact: true })
-    .click();
-  await expect(page.getByText("375 g", { exact: true })).toBeVisible();
-  await page
-    .getByRole("button", { name: "Fewer servings", exact: true })
-    .click();
-  await page.screenshot({
-    path: "test-results/recipe-ipad.png",
-    fullPage: true,
-  });
-  await page.getByRole("button", { name: "Plan this recipe" }).click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Add to week", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Shopping", exact: true }).click();
-  await expect(page.getByText("Rice", { exact: true })).toBeVisible();
-  await expect(page.getByText(/1 pack × 500 g/)).toBeVisible();
-  await expect(page.getByText("35,50 kr", { exact: true })).toBeVisible();
-  await page
-    .getByRole("checkbox", { name: "Bought Rice", exact: true })
-    .check();
-  await expect(page.getByText("0,00 kr", { exact: true })).toBeVisible();
-  await page.reload();
-  await page.getByRole("button", { name: "Shopping", exact: true }).click();
-  await expect(
-    page.getByRole("checkbox", { name: "Bought Rice", exact: true }),
-  ).toBeChecked();
-  await page
-    .getByRole("button", { name: "Settings & backup", exact: true })
-    .click();
-  dialog = page.getByRole("dialog");
-  const downloadPromise = page.waitForEvent("download");
-  await dialog
-    .getByRole("button", { name: "Export backup", exact: true })
-    .click();
-  const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^This-Weeks-Recipe-.*\.json$/);
-  await dialog.getByRole("button", { name: "Close dialog" }).click();
-  await page.setViewportSize({ width: 1180, height: 820 });
-  await page.getByRole("button", { name: "This week", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "This week", exact: true }),
+    page.getByRole("heading", { name: "Egg & Keso Sandwiches", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Pre-Gym Shake", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      name: "Nutrient-Dense Bolognese",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("This week")).toHaveCount(0);
+
+  // Zero horizontal overflow on iPad portrait
   expect(
     await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
+      () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBeTruthy();
-  await page.getByRole("button", { name: "Nutrients", exact: true }).click();
+
+  // Capture iPad portrait screenshot of Today view
+  await page.screenshot({
+    path: "test-results/today-ipad-portrait.png",
+    fullPage: true,
+  });
+
+  // Check off Work Sandwich as eaten and verify progress updates
+  await page
+    .getByRole("button", { name: "Mark Work Sandwich as eaten" })
+    .click();
+  await expect(page.getByText(/eaten/i).first()).toBeVisible();
+
+  // Switch Pre-Gym to Split 02:30 + 04:00
+  await page.getByRole("button", { name: "Split 02:30 + 04:00" }).click();
+  await expect(page.getByText("04:00 · Post-Gym")).toBeVisible();
+
+  // Switch dinner to Kvarg Bowl and verify Zinc/B-Complex activate
+  const dinnerGroup = page.getByRole("group", {
+    name: "Tonight's dinner choice",
+  });
+  await dinnerGroup.getByRole("button", { name: "Kvarg Bowl" }).click();
+  await expect(page.getByText("Kvarg & Kefir Bowl")).toBeVisible();
+  await dinnerGroup.getByRole("button", { name: "Bolognese" }).click();
+
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+
+  // Navigate to Nutrients tab and inspect calculated Vitamins & Minerals
+  await nav.getByRole("button", { name: "Nutrients", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Vitamins, Minerals & Macros" }),
+  ).toBeVisible();
+  await expect(page.getByText("Vitamin C", { exact: true })).toBeVisible();
+  await expect(page.getByText("Copper", { exact: true })).toBeVisible();
+
+  // Expand Vitamin C to inspect top ingredient contributor bars
+  await page.getByRole("button", { name: /Vitamin C/i }).click();
+  await expect(page.getByText("Top sources today")).toBeVisible();
+
+  await page.screenshot({
+    path: "test-results/nutrients-ipad-portrait.png",
+    fullPage: true,
+  });
+
+  // Navigate to Bolognese cook mode
+  await nav.getByRole("button", { name: "Bolognese", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Nutrient-Dense Bolognese" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Complete step 1/i }).click();
+  await page.screenshot({
+    path: "test-results/bolognese-ipad-portrait.png",
+    fullPage: true,
+  });
+
+  // Send pot to Coop List and test pack pricing & check-off persistence
+  await page.getByRole("button", { name: /Send pot to Coop List/i }).click();
+  await expect(
+    page.getByRole("heading", { name: "Coop Restock List" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: /Set Coop price for Nötfärs 10%/i })
+    .click();
+  const priceDialog = page.getByRole("dialog");
+  await priceDialog.getByLabel(/Pack size/i).fill("500");
+  await priceDialog.getByLabel(/Price per pack/i).fill("69,90");
+  await priceDialog.getByRole("button", { name: "Save price" }).click();
+  await expect(page.getByText(/2 packs × 500 g/i)).toBeVisible();
+  await expect(page.getByText(/139,80 kr/).first()).toBeVisible();
+
+  await page.getByRole("checkbox", { name: /Bought Nötfärs 10%/i }).check();
+
+  // Verify Settings & Backup export filename uses Food-Schedule-*
+  await page
+    .locator(".sidebar")
+    .getByRole("button", { name: "Settings & backup", exact: true })
+    .click();
+  const settingsDialog = page.getByRole("dialog");
+  const downloadPromise = page.waitForEvent("download");
+  await settingsDialog.getByRole("button", { name: /Export JSON/i }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^Food-Schedule-.*\.json$/);
+  await settingsDialog.getByRole("button", { name: "Close dialog" }).click();
+
+  // iPad landscape check
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await nav.getByRole("button", { name: "Today", exact: true }).click();
   expect(
-    await page
-      .locator("main")
-      .evaluate((e) => e.scrollHeight <= e.clientHeight + 1),
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
   ).toBeTruthy();
+  await page.screenshot({
+    path: "test-results/today-ipad-landscape.png",
+    fullPage: true,
+  });
+
+  // Verify PWA service worker activates and survives offline reload with saved ticks
   await page.waitForFunction(() =>
     navigator.serviceWorker.controller?.scriptURL.includes(
       "/This-Weeks-Recipe/sw.js",
@@ -118,45 +142,42 @@ test("iPad flow: recipe, ingredients, costs, plan, shopping, saved state and off
   );
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole("button", { name: "Recipes", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Open My test rice bowl", exact: true }),
+    page.getByRole("heading", { name: "Food Schedule", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Shopping", exact: true }).click();
+  await nav.getByRole("button", { name: "Coop List", exact: true }).click();
   await expect(
-    page.getByRole("checkbox", { name: "Bought Rice", exact: true }),
+    page.getByRole("checkbox", { name: /Bought Nötfärs 10%/i }),
   ).toBeChecked();
+
   expect(errors).toEqual([]);
 });
 
-test("compact layout does not overflow; invalid prices are caught before saving", async ({
+test("compact mobile layout (390px) does not overflow across tabs", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("./");
-  await page.getByRole("button", { name: "New recipe", exact: true }).click();
-  await page.getByLabel("Recipe name", { exact: true }).fill("Quick test");
-  await page.getByRole("button", { name: "Create recipe" }).click();
-  await page
-    .getByRole("button", { name: "Add ingredient", exact: true })
-    .click();
-  await page.getByLabel("Ingredient name").fill("Test item");
-  await page.getByLabel("Amount", { exact: true }).fill("-20");
-  await page.getByRole("button", { name: "Add to recipe" }).click();
-  await expect(page.getByRole("alert")).toContainText(
-    "amount greater than zero",
-  );
-  await page.getByLabel("Amount", { exact: true }).fill("10");
-  await page.getByRole("button", { name: "Add to recipe" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Food Schedule", exact: true }),
+  ).toBeVisible();
   expect(
     await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
+      () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBeTruthy();
-  await page.getByRole("button", { name: "Nutrients", exact: true }).click();
-  expect(
-    await page
-      .locator("main")
-      .evaluate((e) => e.scrollHeight <= e.clientHeight + 1),
-  ).toBeTruthy();
+  await page.screenshot({
+    path: "test-results/today-mobile.png",
+    fullPage: true,
+  });
+
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  for (const tab of ["Nutrients", "Bolognese", "Coop List"]) {
+    await nav.getByRole("button", { name: tab, exact: true }).click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBeTruthy();
+  }
 });

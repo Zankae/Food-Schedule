@@ -1,71 +1,78 @@
 import { describe, it, expect } from "vitest";
-import { render, screen, within, fireEvent } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 import { saveData } from "./storage";
-import { emptyData } from "./domain";
+import { createDefaultScheduleData } from "./scheduleData";
 
-describe("recipe app", () => {
-  it("shows exactly the requested Nutrients placeholder", async () => {
+describe("Food Schedule app", () => {
+  it("opens directly to the single-day night-shift Food Schedule with no calendar", async () => {
+    await saveData(createDefaultScheduleData());
     render(<App />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Nutrients" }),
-    );
+
     expect(
-      await screen.findByRole("heading", { name: "Work In Progress" }),
+      await screen.findByRole("heading", { name: "Food Schedule" }),
     ).toBeVisible();
-    expect(
-      screen.queryByText(/calories|protein|vitamins/i),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/This week/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Work Sandwich")).toBeVisible();
+    expect(screen.getByText("Egg & Keso Sandwiches")).toBeVisible();
+    expect(screen.getByText("Pre-Gym Shake")).toBeVisible();
+    expect(screen.getByText("Nutrient-Dense Bolognese")).toBeVisible();
   });
-  it("creates a recipe, adds a priced ingredient and plans it for shopping", async () => {
-    await saveData(emptyData());
+
+  it("switches dinner to Kvarg Bowl and calculates Vitamins & Minerals live", async () => {
+    await saveData(createDefaultScheduleData());
     render(<App />);
+
     await userEvent.click(
-      await screen.findByRole("button", { name: "New recipe" }),
+      await screen.findByRole("button", { name: /Kvarg Bowl/i }),
     );
-    let dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("Recipe name"), {
-      target: { value: "My rice bowl" },
-    });
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Create recipe" }),
-    );
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Add ingredient" }),
-    );
-    dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("Ingredient name"), {
-      target: { value: "Rice" },
-    });
-    fireEvent.change(within(dialog).getByLabelText("Amount"), {
-      target: { value: "300" },
-    });
-    await userEvent.click(within(dialog).getByText("Pack price (optional)"));
-    fireEvent.change(within(dialog).getByLabelText("Pack size (g)"), {
-      target: { value: "500" },
-    });
-    fireEvent.change(within(dialog).getByLabelText("Price per pack (kr)"), {
-      target: { value: "35,50" },
-    });
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Add to recipe" }),
-    );
+    expect(screen.getByText("Kvarg & Kefir Bowl")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Nutrients" }));
     expect(
-      await screen.findByRole("button", { name: /Edit Rice/ }),
+      await screen.findByRole("heading", {
+        name: "Vitamins, Minerals & Macros",
+      }),
     ).toBeVisible();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Plan this recipe" }),
-    );
-    dialog = screen.getByRole("dialog");
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Add to week" }),
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Shopping" }));
-    expect(await screen.findByText("Rice", { exact: true })).toBeVisible();
-    expect(screen.getByText(/1 pack/)).toBeVisible();
+    expect(screen.getByText("Vitamin C")).toBeVisible();
+    expect(screen.getByText("Magnesium")).toBeVisible();
+    expect(screen.getByText("Copper")).toBeVisible();
+    expect(screen.queryByText("Work In Progress")).not.toBeInTheDocument();
+  });
+
+  it("opens Bolognese cook mode and builds a Coop restock list without a calendar", async () => {
+    await saveData(createDefaultScheduleData());
+    render(<App />);
+
+    const nav = await screen.findByRole("navigation", {
+      name: "Main navigation",
+    });
+    await userEvent.click(within(nav).getByRole("button", { name: "Bolognese" }));
     expect(
-      screen.getByRole("checkbox", { name: "Bought Rice" }),
-    ).not.toBeChecked();
+      await screen.findByRole("heading", { name: "Nutrient-Dense Bolognese" }),
+    ).toBeVisible();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Send pot to Coop List/i }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Coop Restock List" }),
+    ).toBeVisible();
+    expect(screen.getByText(/Nötfärs 10%/i)).toBeVisible();
+
+    const beefCheckbox = screen.getByRole("checkbox", {
+      name: /Bought Nötfärs 10%/i,
+    });
+    await userEvent.click(beefCheckbox);
+    expect(beefCheckbox).toBeChecked();
+
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Settings & backup" })[0],
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByRole("button", { name: /Export JSON/i }),
+    ).toBeVisible();
   });
 });

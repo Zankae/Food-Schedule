@@ -13,16 +13,17 @@ export default defineConfig({
       registerType: "prompt",
       injectRegister: null,
       manifest: {
-        name: "This-Weeks-Recipe",
-        short_name: "This-Weeks-Recipe",
-        description: "Your recipes, weekly meals and shopping list.",
+        name: "Food Schedule",
+        short_name: "Food Schedule",
+        description:
+          "Single-day night-shift food schedule, macros, vitamins & minerals, Bolognese cook mode, and Coop Bäckebol restock list.",
         id: "./",
         start_url: "./",
         scope: "./",
         display: "standalone",
         orientation: "any",
-        background_color: "#f7f6f2",
-        theme_color: "#234f42",
+        background_color: "#f5f3ed",
+        theme_color: "#1e4a3d",
         lang: "en",
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
