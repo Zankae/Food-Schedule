@@ -301,6 +301,7 @@ export function IngredientModal({
       amount: n,
       unit,
       gramsPerUnit: unit === "pcs" ? (gpu ?? initial?.gramsPerUnit ?? 100) : null,
+      note: initial?.note,
       microTags: initial?.microTags,
       serveSide: initial?.serveSide,
       customPer100,
@@ -825,7 +826,7 @@ export function SettingsModal({
                 max={6000}
                 step={50}
                 onChange={(e) =>
-                  setTargets({ ...targets, kcalMin: Number(e.target.value) || 2500 })
+                  setTargets({ ...targets, kcalMin: Number(e.target.value) || 2200 })
                 }
               />
             </label>
@@ -838,7 +839,7 @@ export function SettingsModal({
                 max={6000}
                 step={50}
                 onChange={(e) =>
-                  setTargets({ ...targets, kcalMax: Number(e.target.value) || 2700 })
+                  setTargets({ ...targets, kcalMax: Number(e.target.value) || 2500 })
                 }
               />
             </label>

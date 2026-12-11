@@ -17,7 +17,7 @@ describe("Food Schedule app", () => {
     expect(screen.getByText("Work Sandwich")).toBeVisible();
     expect(screen.getByText("Egg & Keso Sandwiches")).toBeVisible();
     expect(screen.getByText("Pre-Gym Shake")).toBeVisible();
-    expect(screen.getByText("Nutrient-Dense Bolognese")).toBeVisible();
+    expect(screen.getByText("Compact Bolognese")).toBeVisible();
   });
 
   it("switches dinner to Kvarg Bowl and calculates Vitamins & Minerals live", async () => {
@@ -50,8 +50,9 @@ describe("Food Schedule app", () => {
     });
     await userEvent.click(within(nav).getByRole("button", { name: "Bolognese" }));
     expect(
-      await screen.findByRole("heading", { name: "Nutrient-Dense Bolognese" }),
+      await screen.findByRole("heading", { name: "Compact Bolognese" }),
     ).toBeVisible();
+    expect(screen.getByText("Mutti Tomatsås Basilika")).toBeVisible();
 
     await userEvent.click(
       screen.getByRole("button", { name: /Send pot to Coop List/i }),
@@ -59,10 +60,10 @@ describe("Food Schedule app", () => {
     expect(
       await screen.findByRole("heading", { name: "Coop Restock List" }),
     ).toBeVisible();
-    expect(screen.getByText(/Nötfärs 10%/i)).toBeVisible();
+    expect(screen.getByText(/Nötfärs 12%/i)).toBeVisible();
 
     const beefCheckbox = screen.getByRole("checkbox", {
-      name: /Bought Nötfärs 10%/i,
+      name: /Bought Nötfärs 12%/i,
     });
     await userEvent.click(beefCheckbox);
     expect(beefCheckbox).toBeChecked();

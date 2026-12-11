@@ -105,7 +105,9 @@ export function resolveMealIngredients(
     let resolved: ScheduleIngredient = item;
     if (
       meal.id === "dinner-bolognese" &&
-      (item.foodId === "notfars-10" || item.foodId === "notfars-5")
+      (item.foodId === "notfars-12" ||
+        item.foodId === "notfars-10" ||
+        item.foodId === "notfars-5")
     ) {
       if (data.daySettings.beefFat === "5%") {
         resolved = {
@@ -114,12 +116,19 @@ export function resolveMealIngredients(
           name: "Nötfärs 5% (extra lean beef)",
           searchTerm: "nötfärs 5%",
         };
-      } else {
+      } else if (data.daySettings.beefFat === "10%") {
         resolved = {
           ...item,
           foodId: "notfars-10",
           name: "Nötfärs 10% (Swedish beef)",
           searchTerm: "nötfärs 10%",
+        };
+      } else {
+        resolved = {
+          ...item,
+          foodId: "notfars-12",
+          name: "Nötfärs 12% (Swedish beef)",
+          searchTerm: "nötfärs 12%",
         };
       }
     }

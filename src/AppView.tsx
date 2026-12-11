@@ -277,6 +277,7 @@ export default function AppView() {
         <div className="content-shell">
           <header className="mobile-header">
             <a
+              className="mobile-brand"
               href="#"
               onClick={(e) => {
                 e.preventDefault();
@@ -286,17 +287,29 @@ export default function AppView() {
               <img
                 src={`${import.meta.env.BASE_URL}favicon.svg`}
                 alt=""
-                width="30"
-                height="30"
+                width="28"
+                height="28"
               />
               <span>Food Schedule</span>
             </a>
-            <IconButton
-              label="Settings & backup"
-              onClick={() => setModal({ type: "settings" })}
-            >
-              <Settings2 size={21} />
-            </IconButton>
+            <div className="mobile-header-actions">
+              <a
+                className="mobile-store-pill"
+                href="https://www.coop.se/butiker-erbjudanden/stora-coop/stora-coop-backebol/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open Stora Coop Bäckebol"
+              >
+                <span className="store-mark">coop</span>
+                <ExternalLink size={12} />
+              </a>
+              <IconButton
+                label="Settings & backup"
+                onClick={() => setModal({ type: "settings" })}
+              >
+                <Settings2 size={20} />
+              </IconButton>
+            </div>
           </header>
 
           {saveError && (

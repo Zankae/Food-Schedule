@@ -174,7 +174,10 @@ export function CircadianTimeline({
             style={{ width: `${feedWidthPct}%` }}
             title="18:00–05:00 Feeding & Training"
           >
-            <span>Feeding & Lifting</span>
+            <span className="zone-full">Feeding & Lifting</span>
+            <span className="zone-short" aria-hidden="true">
+              Feed & Lift
+            </span>
           </div>
           <div
             className="zone-sleep"
@@ -182,7 +185,10 @@ export function CircadianTimeline({
             title="05:00–14:00 Sleep (8.5–9h)"
           >
             <Moon size={12} />
-            <span>Sleep 05:00–14:00</span>
+            <span className="zone-full">Sleep 05:00–14:00</span>
+            <span className="zone-short" aria-hidden="true">
+              Sleep
+            </span>
           </div>
           {pins.map((pin) => {
             const left = (pin.offset / 1440) * 100;

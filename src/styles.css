@@ -720,7 +720,7 @@ small {
 .circadian-track {
   position: relative;
   display: flex;
-  height: 32px;
+  height: 36px;
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -737,7 +737,7 @@ small {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: 4px;
+  padding-top: 3px;
   font-size: 10.5px;
   font-weight: 700;
   color: var(--muted);
@@ -749,7 +749,7 @@ small {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: 4px;
+  padding-top: 3px;
   font-size: 10.5px;
   font-weight: 700;
   color: var(--spruce);
@@ -767,11 +767,15 @@ small {
   font-weight: 600;
 }
 
+.zone-short {
+  display: none;
+}
+
 .track-dot {
   position: absolute;
-  bottom: 3px;
-  width: 7px;
-  height: 7px;
+  bottom: 5px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--surface);
   border: 2px solid var(--spruce);
@@ -1461,7 +1465,8 @@ button.rail-pill:hover {
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
-  margin-top: 8px;
+  margin-top: 10px;
+  padding-left: 58px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1503,6 +1508,7 @@ button.rail-pill:hover {
   display: flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
 }
 
 .chip-action {
@@ -1617,6 +1623,7 @@ button.rail-pill:hover {
 .stack-layer .layer-num {
   width: 19px;
   height: 19px;
+  flex-shrink: 0;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -1695,6 +1702,7 @@ button.rail-pill:hover {
   border-radius: 11px;
   background: var(--surface-warm);
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .inline-timer.running {
@@ -1754,11 +1762,13 @@ button.rail-pill:hover {
   align-items: center;
   gap: 7px;
   min-height: 38px;
+  max-width: 100%;
   padding: 6px 11px;
   border-radius: 10px;
   background: var(--surface-warm);
   border: 1px solid var(--line-soft);
   font-size: 13px;
+  text-align: left;
   transition: border-color 0.14s ease, background 0.14s ease;
 }
 
@@ -1771,11 +1781,14 @@ button.rail-pill:hover {
   font-weight: 700;
   color: var(--spruce);
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .ing-label {
   color: var(--ink);
   font-weight: 500;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .ing-kcal {
@@ -1784,6 +1797,7 @@ button.rail-pill:hover {
   font-variant-numeric: tabular-nums;
   padding-left: 4px;
   border-left: 1px solid var(--line);
+  flex-shrink: 0;
 }
 
 .ing-add-chip {
@@ -2200,7 +2214,8 @@ button.rail-pill:hover {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
+  flex-wrap: wrap;
   margin-bottom: 14px;
 }
 
@@ -2639,6 +2654,13 @@ button.rail-pill:hover {
   color: var(--muted);
 }
 
+.bolo-ing-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
 .micro-role-chips {
   display: flex;
   flex-wrap: wrap;
@@ -2685,7 +2707,7 @@ button.rail-pill:hover {
 
 .cook-step-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
 }
 
@@ -2714,10 +2736,11 @@ button.rail-pill:hover {
   min-width: 0;
 }
 
-.step-title-col p {
+.step-action {
   font-size: 13.5px;
   color: var(--muted);
-  margin-top: 3px;
+  margin-top: 8px;
+  line-height: 1.48;
 }
 
 .step-chips {
@@ -2881,6 +2904,8 @@ button.rail-pill:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-bottom: 14px;
 }
 
@@ -3252,7 +3277,12 @@ button.rail-pill:hover {
   border-bottom: 1px solid var(--line-soft);
 }
 
-.file-button {
+.modal-body label.file-button {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14.5px;
   cursor: pointer;
   position: relative;
 }
@@ -3314,13 +3344,24 @@ button.rail-pill:hover {
 }
 
 /* ==========================================================================
-   Responsive Breakpoints (iPad Portrait & Mobile)
+   Responsive Breakpoints (iPad Portrait & Phone)
    ========================================================================== */
 
 @media (max-width: 1020px) {
   .macro-command {
     grid-template-columns: 1fr;
     gap: 18px;
+  }
+
+  .calorie-ring-block {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 20px;
+  }
+
+  .ring-meta-row {
+    align-items: flex-start;
+    gap: 6px;
   }
 
   .nutrients-hero {
@@ -3336,10 +3377,22 @@ button.rail-pill:hover {
   }
 }
 
+@media (max-width: 880px) {
+  .bolo-macro-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 820px) {
   .sidebar {
-    width: 186px;
-    flex-basis: 186px;
+    width: 202px;
+    flex-basis: 202px;
+  }
+
+  .nav-item {
+    padding: 10px 11px;
+    font-size: 14.5px;
+    gap: 10px;
   }
 
   .page {
@@ -3356,6 +3409,10 @@ button.rail-pill:hover {
 }
 
 @media (max-width: 700px) {
+  :root {
+    --nav-h: 68px;
+  }
+
   .app-shell {
     flex-direction: column;
   }
@@ -3374,6 +3431,7 @@ button.rail-pill:hover {
     z-index: 30;
     background: rgba(245, 243, 237, 0.96);
     backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 
   .brand,
@@ -3393,9 +3451,10 @@ button.rail-pill:hover {
     flex-direction: column;
     justify-content: center;
     gap: 3px;
-    min-height: 54px;
+    min-height: 52px;
     padding: 6px 4px;
-    font-size: 11.5px;
+    border-radius: 12px;
+    font-size: 11px;
     text-align: center;
     position: relative;
   }
@@ -3403,88 +3462,783 @@ button.rail-pill:hover {
   .nav-count {
     position: absolute;
     top: 4px;
-    right: 12%;
+    left: calc(50% + 7px);
+    right: auto;
     margin: 0;
     padding: 1px 5px;
-    font-size: 10.5px;
+    font-size: 10px;
+    line-height: 1.3;
   }
 
   .mobile-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: max(10px, env(safe-area-inset-top)) 14px 10px;
-    background: var(--surface);
+    gap: 10px;
+    padding: max(8px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right)) 8px
+      max(14px, env(safe-area-inset-left));
+    background: rgba(255, 254, 251, 0.95);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
   }
 
-  .mobile-header a {
+  .mobile-brand {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
     font-weight: 700;
+    font-size: 15.5px;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .mobile-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .mobile-store-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border-radius: 10px;
+    background: var(--surface-warm);
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+
+  .mobile-store-pill .store-mark {
     font-size: 16px;
+    letter-spacing: -1.4px;
+    line-height: 1;
   }
 
   .main-content {
-    padding-bottom: calc(var(--nav-h) + 16px);
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px);
   }
 
   .page {
-    padding: 18px 14px 36px;
+    padding: 14px max(12px, env(safe-area-inset-right)) 24px
+      max(12px, env(safe-area-inset-left));
+  }
+
+  .page-heading {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .panel {
+    padding: 15px 14px;
+    border-radius: 16px;
   }
 
   h1 {
-    font-size: 30px;
+    font-size: 26px;
   }
 
-  .gauge-grid {
-    grid-template-columns: 1fr;
+  h2 {
+    font-size: 17px;
   }
 
-  .timeline-row {
-    grid-template-columns: 1fr;
+  .page-meta {
+    font-size: 13px;
+    margin-top: 4px;
+  }
+
+  /* Today Schedule Header & Controls */
+
+  .schedule-header {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .shift-sub-pills {
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .sub-pill {
+    font-size: 11.5px;
+    padding: 3px 8px;
+  }
+
+  .day-controls {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .day-controls .segmented-control {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .day-controls .segmented-control button {
+    flex: 1;
+    justify-content: center;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+
+  .shift-toggle,
+  .reset-day-btn {
+    flex: 1;
+    justify-content: center;
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  /* Circadian 24h Strip */
+
+  .circadian-card {
+    padding: 13px 14px 14px;
+    border-radius: 16px;
+    margin-bottom: 14px;
+  }
+
+  .circadian-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .circadian-phase {
+    justify-content: flex-start;
+    font-size: 13.5px;
+  }
+
+  .circadian-phase .clock-pill {
+    margin-left: auto;
+  }
+
+  .next-meal-chip {
+    width: 100%;
+    justify-content: space-between;
+    padding: 7px 11px;
+    font-size: 12.5px;
     gap: 6px;
   }
 
-  .time-rail {
-    flex-direction: row;
-    padding-top: 0;
+  .next-meal-chip strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .rail-line {
+  .circadian-track {
+    height: 36px;
+  }
+
+  .zone-full {
     display: none;
   }
 
-  .split-shake-grid {
-    grid-template-columns: 1fr;
+  .zone-short {
+    display: inline;
   }
 
-  .bolo-macro-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .shopping-overview {
-    grid-template-columns: 1fr;
+  .circadian-rail {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .rail-pill {
-    padding: 4px 8px;
+    justify-content: center;
+    padding: 6px 6px;
+    gap: 5px;
+    min-height: 34px;
   }
 
   .rail-pill.is-sleep-edge {
     margin-left: 0;
   }
 
+  .pin-time,
+  .pin-label {
+    font-size: 11px;
+  }
+
+  /* Macro Command Strip */
+
+  .macro-command {
+    padding: 15px 14px;
+    gap: 14px;
+    border-radius: 16px;
+    margin-bottom: 16px;
+  }
+
+  .calorie-ring-block {
+    gap: 14px;
+  }
+
+  .calorie-ring-wrap,
+  .calorie-ring-svg {
+    width: 118px;
+    height: 118px;
+    flex-shrink: 0;
+  }
+
+  .ring-eyebrow {
+    font-size: 9.5px;
+  }
+
+  .ring-kcal {
+    font-size: 25px;
+  }
+
+  .ring-unit {
+    font-size: 11px;
+  }
+
+  .ring-eaten-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+  }
+
+  .macro-gauges-header {
+    gap: 6px;
+  }
+
+  .meals-done-pill {
+    font-size: 12px;
+    padding: 4px 9px;
+  }
+
+  .profile-pill {
+    font-size: 12px;
+  }
+
+  .gauge-grid {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+
+  .gauge-top {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    font-size: 13px;
+  }
+
+  .gauge-nums {
+    white-space: normal;
+    font-size: 12.5px;
+  }
+
+  .gauge-nums small {
+    font-size: 11.5px;
+  }
+
+  .split-labels {
+    gap: 6px 12px;
+    font-size: 12px;
+  }
+
+  .split-omega {
+    margin-left: 0;
+  }
+
+  /* Meal Timeline & Cards */
+
+  .meal-timeline {
+    gap: 12px;
+  }
+
+  .timeline-row {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  .time-rail {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 0;
+    gap: 6px;
+  }
+
+  .rail-line {
+    display: none;
+  }
+
+  .meal-card {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .fasting-card {
+    padding: 12px 14px;
+  }
+
+  .meal-head {
+    gap: 10px;
+    align-items: center;
+  }
+
+  .eat-check {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border-radius: 12px;
+  }
+
+  .meal-title-line {
+    gap: 5px 7px;
+  }
+
+  .meal-title-line h2 {
+    font-size: 16.5px;
+  }
+
+  .freq-tag {
+    font-size: 11px;
+    padding: 2px 7px;
+  }
+
+  .chip-action {
+    min-height: 34px;
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+
+  .expand-btn {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+  }
+
+  .meal-macro-strip {
+    padding-left: 0;
+    margin-top: 10px;
+    gap: 6px;
+  }
+
+  .kcal-badge {
+    font-size: 13px;
+    margin-right: 2px;
+  }
+
+  .macro-pill {
+    font-size: 12px;
+    padding: 2px 8px;
+  }
+
+  .meal-visual-tools {
+    margin-top: 12px;
+    gap: 8px;
+  }
+
+  .meal-visual-tools .mini-segment {
+    width: 100%;
+    display: flex;
+  }
+
+  .meal-visual-tools .mini-segment button {
+    flex: 1;
+    padding: 6px 8px;
+    font-size: 12px;
+    text-align: center;
+  }
+
+  .tool-pill {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 40px;
+    font-size: 12.5px;
+  }
+
   .cook-cta {
     margin-left: 0;
     width: 100%;
     justify-content: center;
+    min-height: 42px;
+  }
+
+  .sandwich-diagram {
+    padding: 11px 12px;
+    border-radius: 12px;
+  }
+
+  .diagram-head {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .stack-layer {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    padding: 7px 10px;
+  }
+
+  .stack-layer small {
+    margin-left: 27px;
+    width: 100%;
+    font-size: 11.5px;
+  }
+
+  .split-shake-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ing-chip-grid {
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .ing-chip {
+    padding: 6px 9px;
+    font-size: 12.5px;
+    min-height: 36px;
+  }
+
+  .ing-detail-main {
+    padding: 9px 32px 9px 10px;
+  }
+
+  .ing-detail-top {
+    font-size: 13.5px;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+
+  .meal-supps {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .supps-pills {
+    width: 100%;
+  }
+
+  .supp-pill {
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .sleep-card {
+    padding: 14px;
+    border-radius: 16px;
+    gap: 10px;
+  }
+
+  /* Nutrients Page */
+
+  .nutrients-controls {
+    width: 100%;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .nutrients-controls .segmented-control {
+    width: 100%;
+    display: flex;
+  }
+
+  .nutrients-controls .segmented-control button {
+    flex: 1;
+    justify-content: center;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+
+  .nutrients-hero {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .coverage-ring-card {
+    padding: 14px;
+    gap: 14px;
+    border-radius: 16px;
+  }
+
+  .mini-ring-wrap,
+  .mini-ring-wrap svg {
+    width: 82px;
+    height: 82px;
+  }
+
+  .mini-ring-text strong {
+    font-size: 17px;
+  }
+
+  .ratio-cards {
+    gap: 9px;
+  }
+
+  .ratio-card {
+    padding: 12px 13px;
+    border-radius: 14px;
+    gap: 4px;
+  }
+
+  .ratio-card strong {
+    font-size: 19px;
+  }
+
+  .nutrient-row-btn {
+    padding: 12px 13px;
+  }
+
+  .nutrient-head {
+    gap: 9px;
+  }
+
+  .nutrient-sym {
+    min-width: 38px;
+    height: 32px;
+    padding: 0 5px;
+    font-size: 11px;
+    border-radius: 8px;
+  }
+
+  .nutrient-titles strong {
+    font-size: 13.5px;
+  }
+
+  .nutrient-titles small {
+    font-size: 11.5px;
+  }
+
+  .nutrient-readout strong {
+    font-size: 13px;
+  }
+
+  .contributors-panel {
+    padding: 10px 13px 12px;
+  }
+
+  /* Bolognese Cook Mode Page */
+
+  .bolognese-top-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .bolognese-top-actions .segmented-control {
+    width: 100%;
+    display: flex;
+  }
+
+  .bolognese-top-actions .segmented-control button {
+    flex: 1;
+    justify-content: center;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+
+  .bolognese-top-actions .secondary {
+    width: 100%;
+  }
+
+  .bolo-hero-strip {
+    padding: 14px;
+    border-radius: 16px;
+    margin-bottom: 14px;
+  }
+
+  .bolo-macro-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .bolo-stat {
+    padding: 10px 12px;
+  }
+
+  .bolo-stat strong {
+    font-size: 18px;
+  }
+
+  .bolo-scale-bar {
+    gap: 10px;
+  }
+
+  .bolo-scale-left {
+    font-size: 12.5px;
+    gap: 4px 7px;
+  }
+
+  .bolo-scale-left .scale-sep {
+    display: none;
+  }
+
+  .bolo-scale-left > span:last-child {
+    flex-basis: 100%;
+  }
+
+  .servings-control {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .bolo-ing-btn {
+    padding: 8px;
+    gap: 9px;
+  }
+
+  .bolo-ing-top {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    font-size: 13.5px;
+  }
+
+  .bolo-ing-amt {
+    white-space: normal;
+  }
+
+  .bolo-total-amt {
+    display: block;
+    font-size: 11.5px;
+    text-align: right;
+  }
+
+  .cook-step-card {
+    padding: 12px 13px;
+  }
+
+  .cook-step-head {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .step-action {
+    font-size: 13px;
+  }
+
+  .step-chips span {
+    font-size: 11.5px;
+    padding: 3px 8px;
+  }
+
+  /* Coop Restock Shopping Page */
+
+  .shopping-page .page-heading .button-row {
+    width: 100%;
+  }
+
+  .shopping-page .page-heading .button-row button {
+    flex: 1;
+  }
+
+  .restock-builder {
+    padding: 14px;
+    border-radius: 16px;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .preset-card {
+    padding: 10px 12px;
+  }
+
+  .batch-counters {
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .counter-chip {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .shopping-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .shopping-overview > div {
+    padding: 12px 13px;
+    border-radius: 14px;
+  }
+
+  .shopping-overview strong {
+    font-size: 22px;
+  }
+
+  .shopping-item {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 11px;
+    padding: 12px 13px;
+  }
+
+  .shopping-item-top {
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .shopping-item-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .shopping-item-actions .icon-button {
+    height: 38px;
+    width: 42px;
+    min-width: 42px;
+    background: var(--surface-warm);
+    border: 1px solid var(--line-soft);
+  }
+
+  /* Bottom-Sheet Modals & iOS Zoom Prevention */
+
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal {
+    width: 100%;
+    max-height: 90dvh;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .modal-header {
+    padding: 14px 16px;
+  }
+
+  .modal-body {
+    padding: 14px 16px max(18px, env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+
+  .modal-body input,
+  .modal-body select,
+  .modal-body textarea {
+    font-size: 16px;
+  }
+
+  .form-row {
+    gap: 10px;
+  }
+
+  .modal-actions {
+    flex-wrap: wrap;
   }
 
   .update-bar {
-    bottom: calc(var(--nav-h) + 12px);
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
     left: 12px;
     right: 12px;
   }
 }
+

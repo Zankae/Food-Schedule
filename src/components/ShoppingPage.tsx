@@ -108,7 +108,7 @@ export function ShoppingPage({
           {(
             Object.entries(RESTOCK_PRESETS) as [
               Exclude<RestockPreset, "custom">,
-              (typeof RESTOCK_PRESETS)["week-421"],
+              (typeof RESTOCK_PRESETS)["week-521"],
             ][]
           ).map(([key, preset]) => (
             <button

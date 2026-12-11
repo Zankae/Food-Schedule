@@ -209,25 +209,6 @@ export function SchedulePage({
                 <h2>{meal.name}</h2>
                 <span className="freq-tag">{meal.frequencyLabel}</span>
               </div>
-              <div className="meal-macro-strip">
-                <span className="kcal-badge">
-                  <Flame size={13} /> {Math.round(meal.nutrition.kcal)} kcal
-                </span>
-                <span className="macro-pill pill-p">
-                  <strong>{Math.round(meal.nutrition.protein)}g</strong> P
-                </span>
-                <span className="macro-pill pill-c">
-                  <strong>{Math.round(meal.nutrition.carbs)}g</strong> C
-                </span>
-                <span className="macro-pill pill-f">
-                  <strong>{Math.round(meal.nutrition.fat)}g</strong> F
-                </span>
-                {meal.nutrition.fiber >= 4 && (
-                  <span className="macro-pill pill-fiber">
-                    {Math.round(meal.nutrition.fiber)}g fiber
-                  </span>
-                )}
-              </div>
             </div>
 
             <div className="meal-head-actions">
@@ -264,6 +245,26 @@ export function SchedulePage({
               </button>
             </div>
           </header>
+
+          <div className="meal-macro-strip">
+            <span className="kcal-badge">
+              <Flame size={13} /> {Math.round(meal.nutrition.kcal)} kcal
+            </span>
+            <span className="macro-pill pill-p">
+              <strong>{Math.round(meal.nutrition.protein)}g</strong> P
+            </span>
+            <span className="macro-pill pill-c">
+              <strong>{Math.round(meal.nutrition.carbs)}g</strong> C
+            </span>
+            <span className="macro-pill pill-f">
+              <strong>{Math.round(meal.nutrition.fat)}g</strong> F
+            </span>
+            {meal.nutrition.fiber >= 4 && (
+              <span className="macro-pill pill-fiber">
+                {Math.round(meal.nutrition.fiber)}g fiber
+              </span>
+            )}
+          </div>
 
           {meal.active ? (
             <>
@@ -338,12 +339,22 @@ export function SchedulePage({
                     <button
                       type="button"
                       className={
+                        data.daySettings.beefFat === "12%" ? "active" : ""
+                      }
+                      aria-pressed={data.daySettings.beefFat === "12%"}
+                      onClick={() => onSetBeefFat("12%")}
+                    >
+                      12% Nötfärs
+                    </button>
+                    <button
+                      type="button"
+                      className={
                         data.daySettings.beefFat === "10%" ? "active" : ""
                       }
                       aria-pressed={data.daySettings.beefFat === "10%"}
                       onClick={() => onSetBeefFat("10%")}
                     >
-                      10% Nötfärs
+                      10%
                     </button>
                     <button
                       type="button"
@@ -352,8 +363,9 @@ export function SchedulePage({
                       }
                       aria-pressed={data.daySettings.beefFat === "5%"}
                       onClick={() => onSetBeefFat("5%")}
+                      title="5% Nötfärs (−112 kcal, −14g fat vs 12%)"
                     >
-                      5% Nötfärs (−105 kcal)
+                      5% lean
                     </button>
                   </div>
                   <button
@@ -370,7 +382,7 @@ export function SchedulePage({
                     className="cook-cta"
                     onClick={onOpenBolognese}
                   >
-                    <ChefHat size={15} /> 25-min Batch Cook{" "}
+                    <ChefHat size={15} /> 20-min Batch Cook{" "}
                     <ArrowRight size={14} />
                   </button>
                 </div>

@@ -54,7 +54,11 @@ export function BolognesePage({
     (sum, i) => sum + i.amount * portions,
     0,
   );
-  const perContainerGrams = Math.round(potWeightGrams / portions);
+  // Simmering uncovered reduces raw pot weight by ~25% (~472g raw -> ~350g sauce/box)
+  const perContainerGrams = Math.round((potWeightGrams / portions) * 0.75);
+  const serveSummary = serveIngredients
+    .map((i) => `${displayAmount(i.amount, i.unit)} ${i.name.replace(/\s*\(dry\)/i, "")}`)
+    .join(" + ");
 
   function togglePrepped(id: string) {
     setPreppedIds((prev) =>
@@ -66,10 +70,11 @@ export function BolognesePage({
     <div className="page bolognese-page">
       <header className="page-heading">
         <div>
-          <h1>Nutrient-Dense Bolognese</h1>
+          <h1>{meal.name}</h1>
           <p className="page-meta">
-            25-min Coop Sweden batch · ~{perContainerGrams}g sauce/container +
-            100g fullkornspasta + 15g Pecorino
+            20-min Coop Sweden batch · ~{perContainerGrams}g sauce/box
+            {portions === 5 ? " (3 fridge, 2 freezer)" : ""}
+            {serveSummary ? ` + ${serveSummary}` : ""}
           </p>
         </div>
 
@@ -81,11 +86,19 @@ export function BolognesePage({
           >
             <button
               type="button"
+              className={data.daySettings.beefFat === "12%" ? "active" : ""}
+              aria-pressed={data.daySettings.beefFat === "12%"}
+              onClick={() => onSetBeefFat("12%")}
+            >
+              12% Nötfärs
+            </button>
+            <button
+              type="button"
               className={data.daySettings.beefFat === "10%" ? "active" : ""}
               aria-pressed={data.daySettings.beefFat === "10%"}
               onClick={() => onSetBeefFat("10%")}
             >
-              10% Nötfärs
+              10%
             </button>
             <button
               type="button"
@@ -93,7 +106,7 @@ export function BolognesePage({
               aria-pressed={data.daySettings.beefFat === "5%"}
               onClick={() => onSetBeefFat("5%")}
             >
-              5% Nötfärs
+              5%
             </button>
           </div>
           <button type="button" className="secondary" onClick={onShopPot}>
@@ -130,9 +143,9 @@ export function BolognesePage({
         <div className="bolo-scale-bar">
           <div className="bolo-scale-left">
             <Clock3 size={16} />
-            <strong>25 min total</strong>
-            <span>·</span>
-            <span>Covers Vit A, C, E, K1, B9, Cu, Mg, K & Fiber</span>
+            <strong>20 min total</strong>
+            <span className="scale-sep">·</span>
+            <span>~40% smaller volume (~545g plate) · Zero waste</span>
           </div>
           <div className="servings-control">
             <span>Batch portions</span>
@@ -187,6 +200,9 @@ export function BolognesePage({
                           {displayAmount(scaledAmt, item.unit)}
                         </span>
                       </div>
+                      {item.note && (
+                        <p className="bolo-ing-note">{item.note}</p>
+                      )}
                       {item.microTags && (
                         <div className="micro-role-chips">
                           {item.microTags.map((tag) => (
@@ -221,13 +237,16 @@ export function BolognesePage({
                         <strong>{item.name}</strong>
                         <span className="bolo-ing-amt">
                           {displayAmount(item.amount, item.unit)} / portion
-                          <small>
+                          <small className="bolo-total-amt">
                             {" "}
                             ({displayAmount(item.amount * portions, item.unit)}{" "}
                             total)
                           </small>
                         </span>
                       </div>
+                      {item.note && (
+                        <p className="bolo-ing-note">{item.note}</p>
+                      )}
                       {item.microTags && (
                         <div className="micro-role-chips">
                           {item.microTags.map((tag) => (
@@ -254,7 +273,7 @@ export function BolognesePage({
 
         <section className="panel bolo-steps-panel">
           <div className="section-row">
-            <h2>25-Minute Cook Mode</h2>
+            <h2>20-Minute Cook Mode</h2>
             {data.cookedSteps.length > 0 && (
               <button
                 type="button"
@@ -269,6 +288,11 @@ export function BolognesePage({
           <ol className="cook-steps">
             {BOLOGNESE_STEPS.map((s) => {
               const done = data.cookedSteps.includes(s.step);
+              const chips = s.chips.map((c) =>
+                c === "1 kg nötfärs"
+                  ? `1 kg ${data.daySettings.beefFat} nötfärs`
+                  : c,
+              );
               return (
                 <li
                   key={s.step}
@@ -286,15 +310,16 @@ export function BolognesePage({
                     </button>
                     <div className="step-title-col">
                       <h3>{s.title}</h3>
-                      <p>{s.action}</p>
                     </div>
                     {s.timerSeconds > 0 && (
                       <InlineTimer seconds={s.timerSeconds} />
                     )}
                   </div>
 
+                  <p className="step-action">{s.action}</p>
+
                   <div className="step-chips">
-                    {s.chips.map((c) => (
+                    {chips.map((c) => (
                       <span key={c}>{c}</span>
                     ))}
                   </div>

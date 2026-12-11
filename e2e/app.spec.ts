@@ -25,7 +25,7 @@ test("iPad flow: single-day Food Schedule, toggles, live nutrients, Bolognese co
   ).toBeVisible();
   await expect(
     page.getByRole("heading", {
-      name: "Nutrient-Dense Bolognese",
+      name: "Compact Bolognese",
       exact: true,
     }),
   ).toBeVisible();
@@ -84,7 +84,7 @@ test("iPad flow: single-day Food Schedule, toggles, live nutrients, Bolognese co
   // Navigate to Bolognese cook mode
   await nav.getByRole("button", { name: "Bolognese", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Nutrient-Dense Bolognese" }),
+    page.getByRole("heading", { name: "Compact Bolognese" }),
   ).toBeVisible();
   await page.getByRole("button", { name: /Complete step 1/i }).click();
   await page.screenshot({
@@ -98,7 +98,7 @@ test("iPad flow: single-day Food Schedule, toggles, live nutrients, Bolognese co
     page.getByRole("heading", { name: "Coop Restock List" }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: /Set Coop price for Nötfärs 10%/i })
+    .getByRole("button", { name: /Set Coop price for Nötfärs 12%/i })
     .click();
   const priceDialog = page.getByRole("dialog");
   await priceDialog.getByLabel(/Pack size/i).fill("500");
@@ -107,7 +107,7 @@ test("iPad flow: single-day Food Schedule, toggles, live nutrients, Bolognese co
   await expect(page.getByText(/2 packs × 500 g/i)).toBeVisible();
   await expect(page.getByText(/139,80 kr/).first()).toBeVisible();
 
-  await page.getByRole("checkbox", { name: /Bought Nötfärs 10%/i }).check();
+  await page.getByRole("checkbox", { name: /Bought Nötfärs 12%/i }).check();
 
   // Verify Settings & Backup export filename uses Food-Schedule-*
   await page
@@ -147,7 +147,7 @@ test("iPad flow: single-day Food Schedule, toggles, live nutrients, Bolognese co
   ).toBeVisible();
   await nav.getByRole("button", { name: "Coop List", exact: true }).click();
   await expect(
-    page.getByRole("checkbox", { name: /Bought Nötfärs 10%/i }),
+    page.getByRole("checkbox", { name: /Bought Nötfärs 12%/i }),
   ).toBeChecked();
 
   expect(errors).toEqual([]);
