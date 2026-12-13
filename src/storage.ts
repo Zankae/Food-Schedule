@@ -2,11 +2,12 @@ import Dexie, { type Table } from "dexie";
 import { z } from "zod";
 import {
   createDefaultBologneseMeal,
+  createDefaultLasagnaMeal,
   createDefaultScheduleData,
   type FoodScheduleData,
 } from "./scheduleData";
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 const id = z.string().min(1).max(200);
 const name = z.string().trim().min(1).max(160);
@@ -31,6 +32,7 @@ const ingredientSchema = z.object({
   note: z.string().max(200).optional(),
   microTags: z.array(z.string().max(40)).max(12).optional(),
   serveSide: z.boolean().optional(),
+  prepGroup: z.enum(["ragu", "sauce", "assemble", "serve"]).optional(),
   customPer100: customNutritionSchema,
 });
 
@@ -40,7 +42,7 @@ const mealSlotSchema = z.object({
   name,
   frequencyLabel: z.string().max(120),
   kind: z.enum(["fasting", "meal"]),
-  dinnerVariant: z.enum(["bolognese", "kvarg"]).optional(),
+  dinnerVariant: z.enum(["bolognese", "lasagna", "kvarg"]).optional(),
   optionalWorkday: z.boolean().optional(),
   accent: z.enum(["slate", "sage", "amber", "terracotta", "spruce"]),
   ingredients: z.array(ingredientSchema).max(200),
@@ -66,12 +68,16 @@ const targetsSchema = z.object({
   fiberMin: z.number().finite().min(5).max(150),
 });
 
-const restockCountsSchema = z.object({
+const legacyRestockCountsSchema = z.object({
   bolognesePortions: z.number().int().min(0).max(50),
   kvargBowls: z.number().int().min(0).max(50),
   workSandwiches: z.number().int().min(0).max(50),
   eggKesoMeals: z.number().int().min(0).max(50),
   preGymShakes: z.number().int().min(0).max(50),
+});
+
+const restockCountsSchema = legacyRestockCountsSchema.extend({
+  lasagnaPortions: z.number().int().min(0).max(50),
 });
 
 const extrasSchema = z
@@ -99,6 +105,37 @@ const checksSchema = z
 export const scheduleSchema = z.object({
   targets: targetsSchema,
   daySettings: z.object({
+    dinnerMode: z.enum(["bolognese", "lasagna", "kvarg"]),
+    isWorkDay: z.boolean(),
+    beefFat: z.enum(["12%", "10%", "5%"]),
+    splitPreGym: z.boolean(),
+    includeBakingSoda: z.boolean(),
+  }),
+  meals: z.array(mealSlotSchema).min(1).max(30),
+  eatenMealIds: z.array(id).max(100),
+  skippedMealIds: z.array(id).max(100),
+  takenSupplementIds: z.array(id).max(100),
+  bologneseBatchPortions: z.number().int().min(1).max(24),
+  lasagnaBatchPortions: z.number().int().min(1).max(24),
+  cookedSteps: z.array(z.number().int().min(1).max(20)).max(30),
+  lasagnaCookedSteps: z.array(z.number().int().min(1).max(20)).max(30),
+  restockPreset: z.enum([
+    "week-521",
+    "week-lasagna",
+    "bolognese-pot",
+    "lasagna-tray",
+    "today",
+    "custom",
+  ]),
+  restockCounts: restockCountsSchema,
+  packInfo: z.record(z.string(), packInfoSchema),
+  extras: extrasSchema,
+  checks: checksSchema,
+});
+
+const legacyV2ScheduleSchema = z.object({
+  targets: targetsSchema,
+  daySettings: z.object({
     dinnerMode: z.enum(["bolognese", "kvarg"]),
     isWorkDay: z.boolean(),
     beefFat: z.enum(["12%", "10%", "5%"]),
@@ -112,7 +149,7 @@ export const scheduleSchema = z.object({
   bologneseBatchPortions: z.number().int().min(1).max(24),
   cookedSteps: z.array(z.number().int().min(1).max(20)).max(30),
   restockPreset: z.enum(["week-521", "bolognese-pot", "today", "custom"]),
-  restockCounts: restockCountsSchema,
+  restockCounts: legacyRestockCountsSchema,
   packInfo: z.record(z.string(), packInfoSchema),
   extras: extrasSchema,
   checks: checksSchema,
@@ -134,13 +171,46 @@ const legacyV1ScheduleSchema = z.object({
   bologneseBatchPortions: z.number().int().min(1).max(24),
   cookedSteps: z.array(z.number().int().min(1).max(20)).max(30),
   restockPreset: z.enum(["week-421", "bolognese-pot", "today", "custom"]),
-  restockCounts: restockCountsSchema,
+  restockCounts: legacyRestockCountsSchema,
   packInfo: z.record(z.string(), packInfoSchema),
   extras: extrasSchema,
   checks: checksSchema,
 });
 
-function migrateV1ToV2(
+function migrateV2ToV3(
+  v2: z.infer<typeof legacyV2ScheduleSchema>,
+): FoodScheduleData {
+  const hasLasagna = v2.meals.some((m) => m.id === "dinner-lasagna");
+  const lasagnaMeal = createDefaultLasagnaMeal();
+  let meals = v2.meals;
+  if (!hasLasagna) {
+    const boloIdx = v2.meals.findIndex((m) => m.id === "dinner-bolognese");
+    if (boloIdx >= 0) {
+      meals = [
+        ...v2.meals.slice(0, boloIdx + 1),
+        lasagnaMeal,
+        ...v2.meals.slice(boloIdx + 1),
+      ];
+    } else {
+      meals = [...v2.meals, lasagnaMeal];
+    }
+  }
+
+  const migrated: FoodScheduleData = {
+    ...v2,
+    meals,
+    lasagnaBatchPortions: 6,
+    lasagnaCookedSteps: [],
+    restockCounts: {
+      ...v2.restockCounts,
+      lasagnaPortions: 0,
+    },
+  };
+
+  return scheduleSchema.parse(migrated) as FoodScheduleData;
+}
+
+function migrateV1ToV3(
   v1: z.infer<typeof legacyV1ScheduleSchema>,
 ): FoodScheduleData {
   const updatedBolognese = createDefaultBologneseMeal();
@@ -165,7 +235,7 @@ function migrateV1ToV2(
       ? { ...v1.restockCounts, bolognesePortions: 5 }
       : v1.restockCounts;
 
-  const migrated: FoodScheduleData = {
+  return migrateV2ToV3({
     ...v1,
     targets,
     daySettings: {
@@ -177,15 +247,19 @@ function migrateV1ToV2(
     cookedSteps: [],
     restockPreset,
     restockCounts,
-  };
-
-  return scheduleSchema.parse(migrated) as FoodScheduleData;
+  });
 }
+
+const backupEnvelopeV3 = z.object({
+  app: z.literal("Food Schedule"),
+  schemaVersion: z.literal(3),
+  data: scheduleSchema,
+});
 
 const backupEnvelopeV2 = z.object({
   app: z.literal("Food Schedule"),
   schemaVersion: z.literal(2),
-  data: scheduleSchema,
+  data: legacyV2ScheduleSchema,
 });
 
 const backupEnvelopeV1 = z.object({
@@ -218,10 +292,18 @@ export async function loadData(): Promise<FoodScheduleData> {
     return parsed.data as FoodScheduleData;
   }
 
+  if (row.schemaVersion === 2) {
+    const parsedV2 = legacyV2ScheduleSchema.safeParse(row.data);
+    if (!parsedV2.success) return createDefaultScheduleData();
+    const migrated = migrateV2ToV3(parsedV2.data);
+    await saveData(migrated);
+    return migrated;
+  }
+
   if (row.schemaVersion === 1) {
     const parsedV1 = legacyV1ScheduleSchema.safeParse(row.data);
     if (!parsedV1.success) return createDefaultScheduleData();
-    const migrated = migrateV1ToV2(parsedV1.data);
+    const migrated = migrateV1ToV3(parsedV1.data);
     await saveData(migrated);
     return migrated;
   }
@@ -241,10 +323,12 @@ export async function saveData(data: FoodScheduleData): Promise<void> {
 export function parseBackup(text: string): FoodScheduleData {
   try {
     const json: unknown = JSON.parse(text);
+    const v3 = backupEnvelopeV3.safeParse(json);
+    if (v3.success) return v3.data.data as FoodScheduleData;
     const v2 = backupEnvelopeV2.safeParse(json);
-    if (v2.success) return v2.data.data as FoodScheduleData;
+    if (v2.success) return migrateV2ToV3(v2.data.data);
     const v1 = backupEnvelopeV1.safeParse(json);
-    if (v1.success) return migrateV1ToV2(v1.data.data);
+    if (v1.success) return migrateV1ToV3(v1.data.data);
     throw new Error("Invalid schema");
   } catch {
     throw new Error(

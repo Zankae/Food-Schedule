@@ -2078,6 +2078,68 @@ button.rail-pill:hover {
   flex-wrap: wrap;
 }
 
+.nutrients-compare-banner {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 18px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.compare-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+
+.compare-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.compare-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.compare-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cmp-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--surface-warm);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-chip.pos {
+  background: var(--fiber-soft);
+  border-color: #c3dfc8;
+  color: var(--fiber-color);
+  font-weight: 700;
+}
+
 .nutrients-hero {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
@@ -2460,8 +2522,113 @@ button.rail-pill:hover {
 }
 
 /* ==========================================================================
-   Bolognese Batch Cook Page
+   Main Meal Batch Cook Page (Compact Bolognese & Recomp Lasagna)
    ========================================================================== */
+
+.main-meal-switcher-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.main-meal-tabs button small {
+  font-size: 11.5px;
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+.active-tonight-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--fiber-soft);
+  color: var(--fiber-color);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.use-tonight-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 7px 14px;
+  border-radius: 11px;
+  background: var(--spruce);
+  color: #fffefb;
+  font-size: 13px;
+  font-weight: 700;
+  transition:
+    background 0.15s ease,
+    transform 0.12s ease;
+}
+
+.use-tonight-btn:hover {
+  background: #173c31;
+}
+
+.use-tonight-btn:active {
+  transform: scale(0.985);
+}
+
+.meal-compare-strip {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cheese-science-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px 16px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: #faf4e6;
+  border: 1px solid #e6d7b2;
+  color: #54411b;
+  font-size: 13px;
+  line-height: 1.48;
+}
+
+.cheese-science-note > svg {
+  margin-top: 2px;
+  color: #9b6b16;
+}
+
+.cheese-science-note strong {
+  color: #3d2e10;
+}
+
+.prep-group-block {
+  margin-top: 16px;
+}
+
+.prep-group-block:first-of-type {
+  margin-top: 12px;
+}
+
+.prep-group-block .bolo-ing-list {
+  margin-top: 8px;
+}
+
+.prep-group-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--spruce);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-soft);
+}
 
 .bolognese-top-actions {
   display: flex;
@@ -2814,7 +2981,7 @@ button.rail-pill:hover {
 
 .preset-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 10px;
 }
 
@@ -3404,7 +3571,7 @@ button.rail-pill:hover {
   }
 
   .preset-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -3581,8 +3748,11 @@ button.rail-pill:hover {
   .day-controls .segmented-control button {
     flex: 1;
     justify-content: center;
-    padding: 7px 10px;
-    font-size: 13px;
+    padding: 7px 6px;
+    gap: 5px;
+    font-size: 12.5px;
+    white-space: nowrap;
+    min-width: 0;
   }
 
   .shift-toggle,
@@ -3946,8 +4116,36 @@ button.rail-pill:hover {
   .nutrients-controls .segmented-control button {
     flex: 1;
     justify-content: center;
-    padding: 7px 10px;
-    font-size: 13px;
+    padding: 7px 8px;
+    font-size: 12.5px;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .nutrients-compare-banner {
+    padding: 12px 13px;
+    border-radius: 14px;
+    margin-bottom: 14px;
+    gap: 8px;
+  }
+
+  .compare-head {
+    gap: 6px;
+  }
+
+  .compare-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .compare-actions .compact-btn {
+    padding: 4px 8px;
+    font-size: 12.5px;
+  }
+
+  .cmp-chip {
+    font-size: 11.5px;
+    padding: 3px 8px;
   }
 
   .nutrients-hero {
@@ -4017,7 +4215,40 @@ button.rail-pill:hover {
     padding: 10px 13px 12px;
   }
 
-  /* Bolognese Cook Mode Page */
+  /* Main Meal Cook Mode Page */
+
+  .main-meal-switcher-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .main-meal-tabs {
+    width: 100%;
+    display: flex;
+  }
+
+  .main-meal-tabs button {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 6px;
+    font-size: 12.5px;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .active-tonight-pill,
+  .use-tonight-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .cheese-science-note {
+    padding: 11px 13px;
+    font-size: 12.5px;
+    margin-bottom: 14px;
+  }
 
   .bolognese-top-actions {
     width: 100%;
@@ -4139,6 +4370,10 @@ button.rail-pill:hover {
     border-radius: 16px;
     gap: 12px;
     margin-bottom: 14px;
+  }
+
+  .preset-row {
+    grid-template-columns: 1fr;
   }
 
   .preset-card {

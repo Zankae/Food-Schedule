@@ -136,6 +136,16 @@ export function ShoppingPage({
             />
           </div>
           <div className="counter-chip">
+            <span>Lasagna slices</span>
+            <Stepper
+              value={counts.lasagnaPortions}
+              label="Lasagna slices"
+              onChange={(v) =>
+                onUpdateCounts({ ...counts, lasagnaPortions: v })
+              }
+            />
+          </div>
+          <div className="counter-chip">
             <span>Kvarg bowls</span>
             <Stepper
               value={counts.kvargBowls}

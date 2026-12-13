@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  ArrowLeftRight,
   ArrowRight,
   Briefcase,
   Check,
@@ -32,6 +33,7 @@ import type {
   BeefFat,
   DinnerMode,
   FoodScheduleData,
+  MainMealVariant,
   ScheduleIngredient,
 } from "../scheduleData";
 import {
@@ -56,7 +58,7 @@ export function SchedulePage({
   onEditIngredient,
   onAddIngredient,
   onOpenNutrients,
-  onOpenBolognese,
+  onOpenMainMeal,
 }: {
   data: FoodScheduleData;
   onSetDinnerMode: (mode: DinnerMode) => void;
@@ -71,7 +73,7 @@ export function SchedulePage({
   onEditIngredient: (mealId: string, item: ScheduleIngredient) => void;
   onAddIngredient: (mealId: string) => void;
   onOpenNutrients: () => void;
-  onOpenBolognese: () => void;
+  onOpenMainMeal: (variant: MainMealVariant) => void;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showSandwichGuide, setShowSandwichGuide] = useState(true);
@@ -173,6 +175,8 @@ export function SchedulePage({
 
     const isExpanded = expandedId === meal.id;
     const isBolognese = meal.id === "dinner-bolognese";
+    const isLasagna = meal.id === "dinner-lasagna";
+    const isBeefMain = isBolognese || isLasagna;
     const isKvarg = meal.id === "dinner-kvarg";
     const isWorkSandwich = meal.id === "work-sandwich";
     const isPreGym = meal.id === "pre-gym";
@@ -329,7 +333,7 @@ export function SchedulePage({
                 </div>
               )}
 
-              {isBolognese && (
+              {isBeefMain && (
                 <div className="meal-visual-tools bolognese-tools">
                   <div
                     className="mini-segment"
@@ -363,7 +367,11 @@ export function SchedulePage({
                       }
                       aria-pressed={data.daySettings.beefFat === "5%"}
                       onClick={() => onSetBeefFat("5%")}
-                      title="5% Nötfärs (−112 kcal, −14g fat vs 12%)"
+                      title={
+                        isLasagna
+                          ? "5% Nötfärs (−75 kcal, −9g fat vs 12%)"
+                          : "5% Nötfärs (−112 kcal, −14g fat vs 12%)"
+                      }
                     >
                       5% lean
                     </button>
@@ -379,10 +387,23 @@ export function SchedulePage({
                   </button>
                   <button
                     type="button"
-                    className="cook-cta"
-                    onClick={onOpenBolognese}
+                    className="tool-pill"
+                    onClick={() =>
+                      onSetDinnerMode(isLasagna ? "bolognese" : "lasagna")
+                    }
                   >
-                    <ChefHat size={15} /> 20-min Batch Cook{" "}
+                    <ArrowLeftRight size={14} /> Swap to{" "}
+                    {isLasagna ? "Bolognese" : "Lasagna"}
+                  </button>
+                  <button
+                    type="button"
+                    className="cook-cta"
+                    onClick={() =>
+                      onOpenMainMeal(isLasagna ? "lasagna" : "bolognese")
+                    }
+                  >
+                    <ChefHat size={15} />{" "}
+                    {isLasagna ? "55-min Tray Bake" : "20-min Batch Cook"}{" "}
                     <ArrowRight size={14} />
                   </button>
                 </div>
@@ -497,7 +518,9 @@ export function SchedulePage({
   const dinnerId =
     data.daySettings.dinnerMode === "bolognese"
       ? "dinner-bolognese"
-      : "dinner-kvarg";
+      : data.daySettings.dinnerMode === "lasagna"
+        ? "dinner-lasagna"
+        : "dinner-kvarg";
   const dinnerEaten = data.eatenMealIds.includes(dinnerId);
 
   return (
@@ -529,7 +552,17 @@ export function SchedulePage({
               aria-pressed={data.daySettings.dinnerMode === "bolognese"}
               onClick={() => onSetDinnerMode("bolognese")}
             >
-              <Utensils size={15} /> Bolognese
+              <Utensils size={14} /> Bolognese
+            </button>
+            <button
+              type="button"
+              className={
+                data.daySettings.dinnerMode === "lasagna" ? "active" : ""
+              }
+              aria-pressed={data.daySettings.dinnerMode === "lasagna"}
+              onClick={() => onSetDinnerMode("lasagna")}
+            >
+              <Layers size={14} /> Lasagna
             </button>
             <button
               type="button"
@@ -539,7 +572,7 @@ export function SchedulePage({
               aria-pressed={data.daySettings.dinnerMode === "kvarg"}
               onClick={() => onSetDinnerMode("kvarg")}
             >
-              <Sparkles size={15} /> Kvarg Bowl
+              <Sparkles size={14} /> Kvarg Bowl
             </button>
           </div>
 
@@ -607,7 +640,8 @@ export function SchedulePage({
               <span className={`sleep-chip ${magTaken ? "ready" : ""}`}>
                 {magTaken && <Check size={13} />} Magnesium
               </span>
-              {data.daySettings.dinnerMode === "bolognese" &&
+              {(data.daySettings.dinnerMode === "bolognese" ||
+                data.daySettings.dinnerMode === "lasagna") &&
                 data.daySettings.includeBakingSoda && (
                   <span className="sleep-chip ready">
                     <Check size={13} /> Low-acid sauce

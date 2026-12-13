@@ -6,12 +6,13 @@ describe("Food Schedule storage and backups", () => {
   it("loads the default night-shift schedule when storage is empty and round-trips edits", async () => {
     const initial = await loadData();
     expect(initial.meals.some((m) => m.id === "dinner-bolognese")).toBe(true);
+    expect(initial.meals.some((m) => m.id === "dinner-lasagna")).toBe(true);
 
     const updated = {
       ...initial,
       daySettings: {
         ...initial.daySettings,
-        dinnerMode: "kvarg" as const,
+        dinnerMode: "lasagna" as const,
         isWorkDay: false,
       },
       extras: [
@@ -28,7 +29,7 @@ describe("Food Schedule storage and backups", () => {
     expect(await loadData()).toEqual(updated);
   });
 
-  it("round-trips Food Schedule backups, migrates v1 backups to Compact Bolognese, and rejects malformed files", () => {
+  it("round-trips Food Schedule backups, migrates v1 and v2 backups cleanly to v3, and rejects malformed files", () => {
     const fresh = createDefaultScheduleData();
     expect(parseBackup(makeBackup(fresh))).toEqual(fresh);
 
@@ -42,12 +43,20 @@ describe("Food Schedule storage and backups", () => {
         bologneseBatchPortions: 4,
         cookedSteps: [1, 2],
         restockPreset: "week-421",
-        restockCounts: { ...fresh.restockCounts, bolognesePortions: 4 },
-        meals: fresh.meals.map((m) =>
-          m.id === "dinner-bolognese"
-            ? { ...m, name: "Nutrient-Dense Bolognese", ingredients: [] }
-            : m,
-        ),
+        restockCounts: {
+          bolognesePortions: 4,
+          kvargBowls: 2,
+          workSandwiches: 5,
+          eggKesoMeals: 7,
+          preGymShakes: 5,
+        },
+        meals: fresh.meals
+          .filter((m) => m.id !== "dinner-lasagna")
+          .map((m) =>
+            m.id === "dinner-bolognese"
+              ? { ...m, name: "Nutrient-Dense Bolognese", ingredients: [] }
+              : m,
+          ),
         packInfo: {
           "pecorino|g": {
             packSize: 200,
@@ -68,19 +77,61 @@ describe("Food Schedule storage and backups", () => {
       },
     });
 
-    const migrated = parseBackup(legacyV1Backup);
-    expect(migrated.daySettings.beefFat).toBe("12%");
-    expect(migrated.targets.kcalMin).toBe(2200);
-    expect(migrated.targets.kcalMax).toBe(2500);
-    expect(migrated.bologneseBatchPortions).toBe(5);
-    expect(migrated.restockPreset).toBe("week-521");
-    expect(migrated.restockCounts.bolognesePortions).toBe(5);
-    expect(migrated.cookedSteps).toEqual([]);
-    const bolo = migrated.meals.find((m) => m.id === "dinner-bolognese")!;
+    const migratedV1 = parseBackup(legacyV1Backup);
+    expect(migratedV1.daySettings.beefFat).toBe("12%");
+    expect(migratedV1.targets.kcalMin).toBe(2200);
+    expect(migratedV1.targets.kcalMax).toBe(2500);
+    expect(migratedV1.bologneseBatchPortions).toBe(5);
+    expect(migratedV1.lasagnaBatchPortions).toBe(6);
+    expect(migratedV1.lasagnaCookedSteps).toEqual([]);
+    expect(migratedV1.restockPreset).toBe("week-521");
+    expect(migratedV1.restockCounts.bolognesePortions).toBe(5);
+    expect(migratedV1.restockCounts.lasagnaPortions).toBe(0);
+    expect(migratedV1.cookedSteps).toEqual([]);
+    const bolo = migratedV1.meals.find((m) => m.id === "dinner-bolognese")!;
     expect(bolo.name).toBe("Compact Bolognese");
-    expect(bolo.ingredients.some((i) => i.foodId === "mutti-tomatsas-basilika")).toBe(true);
-    expect(migrated.packInfo["pecorino|g"]?.packPrice).toBe(54.9);
-    expect(migrated.extras).toHaveLength(1);
+    expect(
+      bolo.ingredients.some((i) => i.foodId === "mutti-tomatsas-basilika"),
+    ).toBe(true);
+    const lasagnaFromV1 = migratedV1.meals.find(
+      (m) => m.id === "dinner-lasagna",
+    )!;
+    expect(lasagnaFromV1.name).toBe("Recomp Lasagna");
+    expect(migratedV1.packInfo["pecorino|g"]?.packPrice).toBe(54.9);
+    expect(migratedV1.extras).toHaveLength(1);
+
+    const legacyV2Backup = JSON.stringify({
+      app: "Food Schedule",
+      schemaVersion: 2,
+      data: {
+        ...fresh,
+        lasagnaBatchPortions: undefined,
+        lasagnaCookedSteps: undefined,
+        restockCounts: {
+          bolognesePortions: 5,
+          kvargBowls: 2,
+          workSandwiches: 5,
+          eggKesoMeals: 7,
+          preGymShakes: 5,
+        },
+        meals: fresh.meals.filter((m) => m.id !== "dinner-lasagna"),
+        packInfo: {
+          "keso-4|g": {
+            packSize: 500,
+            packPrice: 36.9,
+            availability: "found",
+            checkedAt: "2026-12-11T00:00:00Z",
+          },
+        },
+      },
+    });
+
+    const migratedV2 = parseBackup(legacyV2Backup);
+    expect(migratedV2.meals.some((m) => m.id === "dinner-lasagna")).toBe(true);
+    expect(migratedV2.lasagnaBatchPortions).toBe(6);
+    expect(migratedV2.lasagnaCookedSteps).toEqual([]);
+    expect(migratedV2.restockCounts.lasagnaPortions).toBe(0);
+    expect(migratedV2.packInfo["keso-4|g"]?.packPrice).toBe(36.9);
 
     expect(() => parseBackup('{"app":"This-Weeks-Recipe"}')).toThrow(
       /Food Schedule backup/,

@@ -20,12 +20,20 @@ describe("Food Schedule app", () => {
     expect(screen.getByText("Compact Bolognese")).toBeVisible();
   });
 
-  it("switches dinner to Kvarg Bowl and calculates Vitamins & Minerals live", async () => {
+  it("switches dinner between Bolognese, Lasagna, and Kvarg Bowl and compares Vitamins & Minerals live", async () => {
     await saveData(createDefaultScheduleData());
     render(<App />);
 
+    const dinnerGroup = await screen.findByRole("group", {
+      name: "Tonight's dinner choice",
+    });
     await userEvent.click(
-      await screen.findByRole("button", { name: /Kvarg Bowl/i }),
+      within(dinnerGroup).getByRole("button", { name: /Lasagna/i }),
+    );
+    expect(screen.getByText("Recomp Lasagna")).toBeVisible();
+
+    await userEvent.click(
+      within(dinnerGroup).getByRole("button", { name: /Kvarg Bowl/i }),
     );
     expect(screen.getByText("Kvarg & Kefir Bowl")).toBeVisible();
 
@@ -38,29 +46,59 @@ describe("Food Schedule app", () => {
     expect(screen.getByText("Vitamin C")).toBeVisible();
     expect(screen.getByText("Magnesium")).toBeVisible();
     expect(screen.getByText("Copper")).toBeVisible();
-    expect(screen.queryByText("Work In Progress")).not.toBeInTheDocument();
+
+    // Swap to Lasagna right inside Nutrients to compare against Bolognese
+    const compareGroup = screen.getByRole("group", {
+      name: "Compare dinner choice",
+    });
+    await userEvent.click(
+      within(compareGroup).getByRole("button", { name: "Lasagna" }),
+    );
+    expect(screen.getByText(/Zero gaps/i)).toBeVisible();
+    expect(
+      screen.getByText(/Full-day difference vs Compact Bolognese/i),
+    ).toBeVisible();
   });
 
-  it("opens Bolognese cook mode and builds a Coop restock list without a calendar", async () => {
+  it("opens Main Meal cook mode, swaps between Bolognese and Lasagna, and builds a Coop restock list", async () => {
     await saveData(createDefaultScheduleData());
     render(<App />);
 
     const nav = await screen.findByRole("navigation", {
       name: "Main navigation",
     });
-    await userEvent.click(within(nav).getByRole("button", { name: "Bolognese" }));
+    await userEvent.click(
+      within(nav).getByRole("button", { name: "Main Meal" }),
+    );
     expect(
       await screen.findByRole("heading", { name: "Compact Bolognese" }),
     ).toBeVisible();
     expect(screen.getByText("Mutti Tomatsås Basilika")).toBeVisible();
 
+    // Switch to Recomp Lasagna inside Main Meal tab
+    const recipeGroup = screen.getByRole("group", {
+      name: "Choose main meal recipe",
+    });
     await userEvent.click(
-      screen.getByRole("button", { name: /Send pot to Coop List/i }),
+      within(recipeGroup).getByRole("button", { name: /Recomp Lasagna/i }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Recomp Lasagna" }),
+    ).toBeVisible();
+    expect(screen.getByText("Arla Protein Mild 10% cheese")).toBeVisible();
+    expect(screen.getByText("Solroskärnor (raw, blended smooth)")).toBeVisible();
+    expect(
+      screen.getByText(/Why Arla Protein Mild 10% \+ Pecorino works here/i),
+    ).toBeVisible();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Send tray to Coop List/i }),
     );
     expect(
       await screen.findByRole("heading", { name: "Coop Restock List" }),
     ).toBeVisible();
     expect(screen.getByText(/Nötfärs 12%/i)).toBeVisible();
+    expect(screen.getByText(/Lasagneplattor/i)).toBeVisible();
 
     const beefCheckbox = screen.getByRole("checkbox", {
       name: /Bought Nötfärs 12%/i,

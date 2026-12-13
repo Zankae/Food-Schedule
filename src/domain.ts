@@ -104,7 +104,7 @@ export function resolveMealIngredients(
   return meal.ingredients.map((item) => {
     let resolved: ScheduleIngredient = item;
     if (
-      meal.id === "dinner-bolognese" &&
+      (meal.id === "dinner-bolognese" || meal.id === "dinner-lasagna") &&
       (item.foodId === "notfars-12" ||
         item.foodId === "notfars-10" ||
         item.foodId === "notfars-5")
@@ -171,7 +171,12 @@ export function resolveSupplements(
   const dinnerSlotId =
     data.daySettings.dinnerMode === "bolognese"
       ? "dinner-bolognese"
-      : "dinner-kvarg";
+      : data.daySettings.dinnerMode === "lasagna"
+        ? "dinner-lasagna"
+        : "dinner-kvarg";
+  const isBeefDay =
+    data.daySettings.dinnerMode === "bolognese" ||
+    data.daySettings.dinnerMode === "lasagna";
   const workActive =
     data.daySettings.isWorkDay &&
     !data.skippedMealIds.includes("work-sandwich");
@@ -186,11 +191,9 @@ export function resolveSupplements(
 
     let status: ResolvedSupplement["status"] = "take";
     if (supp.rule === "non-beef-only") {
-      status =
-        data.daySettings.dinnerMode === "bolognese" ? "covered" : "take";
+      status = isBeefDay ? "covered" : "take";
     } else if (supp.rule === "optional-non-beef") {
-      status =
-        data.daySettings.dinnerMode === "bolognese" ? "covered" : "optional";
+      status = isBeefDay ? "covered" : "optional";
     }
 
     const displayReason =
@@ -405,6 +408,31 @@ export function getShiftClockState(
   };
 }
 
+export function calcMainMealComparison(
+  data: FoodScheduleData,
+  includeSupplements = true,
+) {
+  const bologneseDay = calcDaySummary(
+    { ...data, daySettings: { ...data.daySettings, dinnerMode: "bolognese" } },
+    includeSupplements,
+  );
+  const lasagnaDay = calcDaySummary(
+    { ...data, daySettings: { ...data.daySettings, dinnerMode: "lasagna" } },
+    includeSupplements,
+  );
+  const bologneseMeal = bologneseDay.meals.find(
+    (m) => m.id === "dinner-bolognese",
+  );
+  const lasagnaMeal = lasagnaDay.meals.find((m) => m.id === "dinner-lasagna");
+
+  return {
+    bologneseDay,
+    lasagnaDay,
+    bolognesePortion: bologneseMeal?.nutrition ?? emptyNutrition(),
+    lasagnaPortion: lasagnaMeal?.nutrition ?? emptyNutrition(),
+  };
+}
+
 export function effectiveRestockCounts(data: FoodScheduleData): RestockCounts {
   if (data.restockPreset === "today") {
     const meals = resolveDayMeals(data);
@@ -412,6 +440,7 @@ export function effectiveRestockCounts(data: FoodScheduleData): RestockCounts {
       meals.some((m) => m.id === id && m.active);
     return {
       bolognesePortions: isActive("dinner-bolognese") ? 1 : 0,
+      lasagnaPortions: isActive("dinner-lasagna") ? 1 : 0,
       kvargBowls: isActive("dinner-kvarg") ? 1 : 0,
       workSandwiches: isActive("work-sandwich") ? 1 : 0,
       eggKesoMeals: isActive("egg-keso") ? 1 : 0,
@@ -474,6 +503,7 @@ export function buildRestockShopping(data: FoodScheduleData): ShoppingRow[] {
     "egg-keso": counts.eggKesoMeals,
     "pre-gym": counts.preGymShakes,
     "dinner-bolognese": counts.bolognesePortions,
+    "dinner-lasagna": counts.lasagnaPortions,
     "dinner-kvarg": counts.kvargBowls,
   };
 

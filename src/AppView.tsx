@@ -14,7 +14,9 @@ import {
 } from "./domain";
 import {
   RESTOCK_PRESETS,
+  type DinnerMode,
   type FoodScheduleData,
+  type MainMealVariant,
   type PackInfo,
   type ScheduleIngredient,
 } from "./scheduleData";
@@ -28,10 +30,10 @@ import {
 } from "./components/Modals";
 import { SchedulePage } from "./components/SchedulePage";
 import { NutrientsPage } from "./components/NutrientsPage";
-import { BolognesePage } from "./components/BolognesePage";
+import { MainMealPage } from "./components/MainMealPage";
 import { ShoppingPage } from "./components/ShoppingPage";
 
-type Page = "today" | "nutrients" | "bolognese" | "shopping";
+type Page = "today" | "nutrients" | "main-meal" | "shopping";
 
 type Modal =
   | { type: "ingredient"; mealId: string; item?: ScheduleIngredient }
@@ -42,7 +44,7 @@ type Modal =
 const navigation = [
   { id: "today", name: "Today", icon: Clock3 },
   { id: "nutrients", name: "Nutrients", icon: Activity },
-  { id: "bolognese", name: "Bolognese", icon: ChefHat },
+  { id: "main-meal", name: "Main Meal", icon: ChefHat },
   { id: "shopping", name: "Coop List", icon: ShoppingBasket },
 ] as const;
 
@@ -51,6 +53,7 @@ export default function AppView() {
   const [loadError, setLoadError] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [page, setPage] = useState<Page>("today");
+  const [mainMealTab, setMainMealTab] = useState<MainMealVariant>("bolognese");
   const [modal, setModal] = useState<Modal | null>(null);
 
   const mainRef = useRef<HTMLElement>(null);
@@ -68,7 +71,15 @@ export default function AppView() {
     let active = true;
     loadData()
       .then((value) => {
-        if (active) setData(value);
+        if (active) {
+          setData(value);
+          if (
+            value.daySettings.dinnerMode === "bolognese" ||
+            value.daySettings.dinnerMode === "lasagna"
+          ) {
+            setMainMealTab(value.daySettings.dinnerMode);
+          }
+        }
       })
       .catch(() => {
         if (active) setLoadError(true);
@@ -97,6 +108,28 @@ export default function AppView() {
 
   function change(fn: (d: FoodScheduleData) => FoodScheduleData) {
     setData((curr) => (curr ? fn(curr) : curr));
+  }
+
+  function setDinnerMode(dinnerMode: DinnerMode) {
+    if (dinnerMode === "bolognese" || dinnerMode === "lasagna") {
+      setMainMealTab(dinnerMode);
+    }
+    change((d) => ({
+      ...d,
+      daySettings: { ...d.daySettings, dinnerMode },
+    }));
+  }
+
+  function selectMainMealVariant(variant: MainMealVariant) {
+    setMainMealTab(variant);
+    change((d) =>
+      d.daySettings.dinnerMode === "kvarg"
+        ? d
+        : {
+            ...d,
+            daySettings: { ...d.daySettings, dinnerMode: variant },
+          },
+    );
   }
 
   function toggleList(list: string[], id: string): string[] {
@@ -328,12 +361,7 @@ export default function AppView() {
             {page === "today" && (
               <SchedulePage
                 data={data}
-                onSetDinnerMode={(dinnerMode) =>
-                  change((d) => ({
-                    ...d,
-                    daySettings: { ...d.daySettings, dinnerMode },
-                  }))
-                }
+                onSetDinnerMode={setDinnerMode}
                 onToggleWorkDay={() =>
                   change((d) => ({
                     ...d,
@@ -403,17 +431,29 @@ export default function AppView() {
                   setModal({ type: "ingredient", mealId })
                 }
                 onOpenNutrients={() => setPage("nutrients")}
-                onOpenBolognese={() => setPage("bolognese")}
+                onOpenMainMeal={(variant) => {
+                  setMainMealTab(variant);
+                  setPage("main-meal");
+                }}
               />
             )}
 
-            {page === "nutrients" && <NutrientsPage data={data} />}
+            {page === "nutrients" && (
+              <NutrientsPage data={data} onSetDinnerMode={setDinnerMode} />
+            )}
 
-            {page === "bolognese" && (
-              <BolognesePage
+            {page === "main-meal" && (
+              <MainMealPage
                 data={data}
-                onSetPortions={(portions) =>
-                  change((d) => ({ ...d, bologneseBatchPortions: portions }))
+                activeVariant={mainMealTab}
+                onSelectVariant={selectMainMealVariant}
+                onSetDinnerMode={setDinnerMode}
+                onSetPortions={(variant, portions) =>
+                  change((d) =>
+                    variant === "lasagna"
+                      ? { ...d, lasagnaBatchPortions: portions }
+                      : { ...d, bologneseBatchPortions: portions },
+                  )
                 }
                 onSetBeefFat={(beefFat) =>
                   change((d) => ({
@@ -430,21 +470,41 @@ export default function AppView() {
                     },
                   }))
                 }
-                onToggleStep={(step) =>
-                  change((d) => ({
-                    ...d,
-                    cookedSteps: d.cookedSteps.includes(step)
-                      ? d.cookedSteps.filter((x) => x !== step)
-                      : [...d.cookedSteps, step],
-                  }))
+                onToggleStep={(variant, step) =>
+                  change((d) => {
+                    if (variant === "lasagna") {
+                      return {
+                        ...d,
+                        lasagnaCookedSteps: d.lasagnaCookedSteps.includes(step)
+                          ? d.lasagnaCookedSteps.filter((x) => x !== step)
+                          : [...d.lasagnaCookedSteps, step],
+                      };
+                    }
+                    return {
+                      ...d,
+                      cookedSteps: d.cookedSteps.includes(step)
+                        ? d.cookedSteps.filter((x) => x !== step)
+                        : [...d.cookedSteps, step],
+                    };
+                  })
                 }
-                onResetCook={() => change((d) => ({ ...d, cookedSteps: [] }))}
-                onShopPot={() => {
+                onResetCook={(variant) =>
+                  change((d) =>
+                    variant === "lasagna"
+                      ? { ...d, lasagnaCookedSteps: [] }
+                      : { ...d, cookedSteps: [] },
+                  )
+                }
+                onShopBatch={(variant) => {
                   change((d) => ({
                     ...d,
-                    restockPreset: "bolognese-pot",
+                    restockPreset:
+                      variant === "lasagna" ? "lasagna-tray" : "bolognese-pot",
                     restockCounts: {
-                      bolognesePortions: d.bologneseBatchPortions,
+                      bolognesePortions:
+                        variant === "bolognese" ? d.bologneseBatchPortions : 0,
+                      lasagnaPortions:
+                        variant === "lasagna" ? d.lasagnaBatchPortions : 0,
                       kvargBowls: 0,
                       workSandwiches: 0,
                       eggKesoMeals: 0,
@@ -453,6 +513,7 @@ export default function AppView() {
                   }));
                   setPage("shopping");
                 }}
+                onOpenNutrients={() => setPage("nutrients")}
               />
             )}
 

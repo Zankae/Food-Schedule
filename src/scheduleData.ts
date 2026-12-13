@@ -1,9 +1,17 @@
 import type { NutritionTotals, Unit } from "./nutrition";
 
 export type Availability = "unchecked" | "found" | "substitute";
-export type DinnerMode = "bolognese" | "kvarg";
+export type DinnerMode = "bolognese" | "lasagna" | "kvarg";
+export type MainMealVariant = "bolognese" | "lasagna";
 export type BeefFat = "12%" | "10%" | "5%";
-export type RestockPreset = "week-521" | "bolognese-pot" | "today" | "custom";
+export type RestockPreset =
+  | "week-521"
+  | "week-lasagna"
+  | "bolognese-pot"
+  | "lasagna-tray"
+  | "today"
+  | "custom";
+export type PrepGroup = "ragu" | "sauce" | "assemble" | "serve";
 
 export interface ScheduleIngredient {
   id: string;
@@ -18,6 +26,8 @@ export interface ScheduleIngredient {
   microTags?: string[];
   /** For Bolognese batch cooking: whether this is served on the side vs cooked in the pot. */
   serveSide?: boolean;
+  /** Optional grouping in Main Meal prep lists (e.g. Lasagna ragu / sauce / assembly layers). */
+  prepGroup?: PrepGroup;
   /** Optional custom nutrition per 100g/ml for user-created foods not in FOOD_CATALOGUE. */
   customPer100?: Partial<NutritionTotals> | null;
 }
@@ -47,7 +57,7 @@ export interface SupplementRule {
   nutrients: Partial<NutritionTotals>;
 }
 
-export interface BologneseStep {
+export interface CookStep {
   step: number;
   title: string;
   timerSeconds: number;
@@ -56,6 +66,8 @@ export interface BologneseStep {
   highlight?: string;
   optionalTip?: string;
 }
+
+export type BologneseStep = CookStep;
 
 export interface PackInfo {
   packSize: number | null;
@@ -80,6 +92,7 @@ export interface ShoppingExtra {
 
 export interface RestockCounts {
   bolognesePortions: number;
+  lasagnaPortions: number;
   kvargBowls: number;
   workSandwiches: number;
   eggKesoMeals: number;
@@ -114,7 +127,9 @@ export interface FoodScheduleData {
   skippedMealIds: string[];
   takenSupplementIds: string[];
   bologneseBatchPortions: number;
+  lasagnaBatchPortions: number;
   cookedSteps: number[];
+  lasagnaCookedSteps: number[];
   restockPreset: RestockPreset;
   restockCounts: RestockCounts;
   packInfo: Record<string, PackInfo>;
@@ -191,6 +206,85 @@ export const BOLOGNESE_STEPS: BologneseStep[] = [
   },
 ];
 
+export const LASAGNA_STEPS: CookStep[] = [
+  {
+    step: 1,
+    title: "Simmer Beef & Lentil Ragù",
+    timerSeconds: 720,
+    chips: [
+      "1 tbsp EVOO (~13g)",
+      "1 small onion + 3 cloves garlic",
+      "150g carrots + 250g sliced mushrooms",
+      "800g nötfärs",
+      "2 cans (800g) crushed tomatoes + 4 tbsp Mutti purée",
+      "1 drained tetrapack red lentils",
+      "1 large diced red bell pepper (last 2 min)",
+    ],
+    action:
+      "Sauté onion, pre-grated carrots & sliced fresh mushrooms 4 min in EVOO, then garlic 30s. Brown 800g beef, stir in crushed tomatoes, Mutti purée, drained red lentils, 1 tbsp oxfond, oregano & pepper. Simmer uncovered 10 min; fold in diced red bell pepper off heat to protect Vitamin C.",
+    optionalTip:
+      "Optional: stir in ¼ tsp baking soda into the ragù to neutralize tomato acidity before 05:00 sleep.",
+  },
+  {
+    step: 2,
+    title: "Blend Creamy Protein-Béchamel",
+    timerSeconds: 180,
+    chips: [
+      "1 tub (500g) Keso naturell 4%",
+      "1.5 dl (150 ml) Mellanmjölk 1.5%",
+      "72g (~1 dl) raw sunflower seeds",
+      "250g thawed & squeezed spinach",
+      "120g grated Arla Protein Mild 10%",
+      "Pinch nutmeg & black pepper",
+    ],
+    action:
+      "Stick-blend Keso, milk, raw sunflower seeds, nutmeg & black pepper until completely smooth and velvety. Fold in squeezed frozen spinach and 120g grated Arla 10% cheese.",
+    highlight:
+      "Hydrating Arla 10% inside the Keso-sunflower emulsion keeps it creamy & melty (never rubbery) and closes the daily Vitamin E gap",
+  },
+  {
+    step: 3,
+    title: "Layer the 30×22–25 cm Dish",
+    timerSeconds: 300,
+    chips: [
+      "Preheat oven 200°C",
+      "3 layers dry lasagneplattor (~270g / 13–15 sheets)",
+      "Top: remaining 60g Arla 10% + 72g Pecorino",
+    ],
+    action:
+      "Spread a thin layer of ragù on the base. Build 3 layers: dry lasagneplattor → beef ragù → creamy Keso-spinach sauce. Finish with sauce on top, then scatter remaining 60g grated Arla 10% mixed with 72g finely grated Pecorino Romano.",
+  },
+  {
+    step: 4,
+    title: "Bake Covered (Melt Gently)",
+    timerSeconds: 1500,
+    chips: ["200°C middle rack", "Tight foil lid", "25 min"],
+    action:
+      "Cover tightly with foil and bake 25 minutes. Trapped steam cooks the dry pasta sheets tender and melts the 10% protein cheese gently without drying it out.",
+    highlight: "Foil-on first = tender pasta + soft melted 10% cheese",
+  },
+  {
+    step: 5,
+    title: "Uncover & Crisp Pecorino Crust",
+    timerSeconds: 600,
+    chips: ["Foil off", "200°C · 8–10 min", "Golden bubbling top"],
+    action:
+      "Remove foil and bake 8–10 minutes until bubbling and golden. The high-fat Pecorino (31%) browns into a salty, crisp crust over the soft Arla 10% cheese underneath.",
+  },
+  {
+    step: 6,
+    title: "Rest, Slice & Store (6 Portions)",
+    timerSeconds: 900,
+    chips: [
+      "Rest 15 min before slicing",
+      "3×2 grid = 6 slices (~535g each)",
+      "3 fridge · 3 freezer",
+    ],
+    action:
+      "Let rest 15 minutes so layers set cleanly. Slice into 6 equal portions: put 3 in the fridge and freeze 3 in airtight containers so nothing spoils. Reheat from thawed 3–4 min.",
+  },
+];
+
 export const SUPPLEMENTS: SupplementRule[] = [
   {
     id: "vit-d",
@@ -236,7 +330,7 @@ export const SUPPLEMENTS: SupplementRule[] = [
     defaultSlotId: "dinner",
     rule: "non-beef-only",
     shortReason: "Non-beef day — take with Kvarg bowl",
-    coveredReason: "Covered by beef on Bolognese day",
+    coveredReason: "Covered by beef on Bolognese / Lasagna day",
     nutrients: { zinc: 15 },
   },
   {
@@ -246,7 +340,7 @@ export const SUPPLEMENTS: SupplementRule[] = [
     defaultSlotId: "dinner",
     rule: "non-beef-only",
     shortReason: "Non-beef day — take with Kvarg bowl",
-    coveredReason: "Covered by beef on Bolognese day",
+    coveredReason: "Covered by beef on Bolognese / Lasagna day",
     nutrients: {
       vitB1: 1.5,
       vitB2: 1.7,
@@ -264,7 +358,7 @@ export const SUPPLEMENTS: SupplementRule[] = [
     defaultSlotId: "dinner",
     rule: "optional-non-beef",
     shortReason: "Optional on Kvarg day",
-    coveredReason: "Food already covers it (~3,700 mg)",
+    coveredReason: "Food already covers it (~3,750 mg)",
     nutrients: { potassium: 400 },
   },
 ];
@@ -274,10 +368,23 @@ export const RESTOCK_PRESETS: Record<
   { label: string; sub: string; counts?: RestockCounts }
 > = {
   "week-521": {
-    label: "Full Restock (5× Bolo)",
+    label: "Weekly · Bolognese (5×)",
     sub: "5× Bolo (3 fridge, 2 freezer) · 2× Kvarg · 5× Work · 7× Daily",
     counts: {
       bolognesePortions: 5,
+      lasagnaPortions: 0,
+      kvargBowls: 2,
+      workSandwiches: 5,
+      eggKesoMeals: 7,
+      preGymShakes: 7,
+    },
+  },
+  "week-lasagna": {
+    label: "Weekly · Lasagna (6×)",
+    sub: "6× Lasagna (3 fridge, 3 freezer) · 2× Kvarg · 5× Work · 7× Daily",
+    counts: {
+      bolognesePortions: 0,
+      lasagnaPortions: 6,
       kvargBowls: 2,
       workSandwiches: 5,
       eggKesoMeals: 7,
@@ -286,9 +393,22 @@ export const RESTOCK_PRESETS: Record<
   },
   "bolognese-pot": {
     label: "Bolognese Pot (5×)",
-    sub: "1 full zero-waste batch + pasta & Pecorino",
+    sub: "1 zero-waste pot + pasta & Pecorino",
     counts: {
       bolognesePortions: 5,
+      lasagnaPortions: 0,
+      kvargBowls: 0,
+      workSandwiches: 0,
+      eggKesoMeals: 0,
+      preGymShakes: 0,
+    },
+  },
+  "lasagna-tray": {
+    label: "Lasagna Tray (6×)",
+    sub: "1 full 30×22–25 cm oven tray (3 fridge, 3 freezer)",
+    counts: {
+      bolognesePortions: 0,
+      lasagnaPortions: 6,
       kvargBowls: 0,
       workSandwiches: 0,
       eggKesoMeals: 0,
@@ -300,6 +420,225 @@ export const RESTOCK_PRESETS: Record<
     sub: "Matches your active single-day plan",
   },
 };
+
+export function createDefaultLasagnaMeal(): MealSlot {
+  return {
+    id: "dinner-lasagna",
+    time: "04:30",
+    name: "Recomp Lasagna",
+    frequencyLabel: "6× tray · ⅙ of dish",
+    kind: "meal",
+    dinnerVariant: "lasagna",
+    accent: "spruce",
+    prepTimeMin: 55,
+    ingredients: [
+      {
+        id: "la-beef",
+        foodId: "notfars-12",
+        name: "Nötfärs 12% (Swedish beef)",
+        searchTerm: "nötfärs 12%",
+        category: "Meat & fish",
+        amount: 133,
+        unit: "g",
+        prepGroup: "ragu",
+        note: "1 × 800g Coop pack for full 6-portion tray",
+        microTags: ["B12", "Heme Iron", "Zinc", "Se"],
+      },
+      {
+        id: "la-oil",
+        foodId: "olive-oil",
+        name: "Extra virgin olive oil",
+        searchTerm: "extra virgin olivolja",
+        category: "Pantry",
+        amount: 2.2,
+        unit: "g",
+        prepGroup: "ragu",
+        note: "1 tbsp (~13g) for sautéing veg",
+        microTags: ["Vit E", "A/E/K uptake"],
+      },
+      {
+        id: "la-tomatoes",
+        foodId: "crushed-tomatoes",
+        name: "Mutti Krossade tomater",
+        searchTerm: "mutti krossade tomater 400g",
+        category: "Pantry",
+        amount: 133,
+        unit: "g",
+        prepGroup: "ragu",
+        note: "2 × 400g cans — hydrates dry sheets with lower sodium",
+        microTags: ["Lycopene", "K", "Vit C"],
+      },
+      {
+        id: "la-puree",
+        foodId: "mutti-tomatpure",
+        name: "Mutti Tomatpuré Trippelkoncentrat",
+        searchTerm: "mutti tomatpuré trippelkoncentrat",
+        category: "Pantry",
+        amount: 10,
+        unit: "g",
+        prepGroup: "ragu",
+        note: "4 tbsp (60g) · 185g tube = 3 batches",
+        microTags: ["Lycopene", "Copper"],
+      },
+      {
+        id: "la-lentils",
+        foodId: "red-lentils-drained",
+        name: "Ekologiska röda linser (drained)",
+        searchTerm: "ekologiska röda linser tetrapack",
+        category: "Pantry",
+        amount: 38,
+        unit: "g",
+        prepGroup: "ragu",
+        note: "1 whole tetrapack (230g drained) · prevents watery thaw",
+        microTags: ["Folate", "Copper", "Fiber"],
+      },
+      {
+        id: "la-carrots",
+        foodId: "carrots",
+        name: "Pre-grated carrots",
+        searchTerm: "riven morot",
+        category: "Produce",
+        amount: 25,
+        unit: "g",
+        prepGroup: "ragu",
+        note: "Half of 300g bag (150g) · freeze other 150g",
+        microTags: ["Beta-Carotene", "Vit A"],
+      },
+      {
+        id: "la-mushrooms",
+        foodId: "mushrooms",
+        name: "Champinjoner (fresh mushrooms)",
+        searchTerm: "champinjoner 250g",
+        category: "Produce",
+        amount: 41,
+        unit: "g",
+        prepGroup: "ragu",
+        note: "1 whole 250g punnet · high Potassium & Copper, low sodium",
+        microTags: ["Copper", "K", "Se", "B2/B5"],
+      },
+      {
+        id: "la-pepper",
+        foodId: "red-bell-pepper",
+        name: "Röd paprika (red bell pepper)",
+        searchTerm: "röd paprika",
+        category: "Produce",
+        amount: 33,
+        unit: "g",
+        prepGroup: "ragu",
+        note: "1 large (~200g) · fold in off heat before baking",
+        microTags: ["Vit C", "Collagen", "Vit A"],
+      },
+      {
+        id: "la-onion",
+        foodId: "onion-garlic",
+        name: "Gul lök & vitlök",
+        searchTerm: "gul lök vitlök",
+        category: "Produce",
+        amount: 17,
+        unit: "g",
+        prepGroup: "ragu",
+        note: "1 small onion + 3 cloves garlic (~100g)",
+        microTags: ["Inulin", "Sulfur"],
+      },
+      {
+        id: "la-seasoning",
+        foodId: "oxfond-seasoning",
+        name: "Oxfond, oregano, nutmeg & Jozo salt",
+        searchTerm: "oxfond jozo joderat salt",
+        category: "Pantry",
+        amount: 2.5,
+        unit: "g",
+        prepGroup: "ragu",
+        note: "1 tbsp oxfond + pinch nutmeg/salt (cheese adds savoriness)",
+        microTags: ["Iodine"],
+      },
+      {
+        id: "la-keso",
+        foodId: "keso-naturell",
+        name: "Keso naturell 4% (blended sauce)",
+        searchTerm: "keso naturell 500g",
+        category: "Dairy & eggs",
+        amount: 83,
+        unit: "g",
+        prepGroup: "sauce",
+        note: "1 whole 500g tub · high-casein béchamel base",
+        microTags: ["Casein", "B12", "Calcium"],
+      },
+      {
+        id: "la-milk",
+        foodId: "milk-15",
+        name: "Mellanmjölk 1.5%",
+        searchTerm: "mellanmjölk",
+        category: "Dairy & eggs",
+        amount: 25,
+        unit: "ml",
+        prepGroup: "sauce",
+        note: "1.5 dl (150 ml) · loosens Keso sauce & hydrates pasta",
+        microTags: ["Calcium", "Vit D", "Iodine"],
+      },
+      {
+        id: "la-spinach",
+        foodId: "frozen-spinach",
+        name: "Fryst hackad spenat",
+        searchTerm: "fryst hackad spenat",
+        category: "Frozen",
+        amount: 41,
+        unit: "g",
+        prepGroup: "sauce",
+        note: "250g thawed & squeezed dry · folded into white sauce",
+        microTags: ["Vit K1", "Folate", "Mg"],
+      },
+      {
+        id: "la-sunflower",
+        foodId: "sunflower-seeds",
+        name: "Solroskärnor (raw, blended smooth)",
+        searchTerm: "solroskärnor risenta",
+        category: "Pantry",
+        amount: 12,
+        unit: "g",
+        prepGroup: "sauce",
+        note: "72g (~1 dl) blended into Keso sauce · creamy + closes Vit E gap!",
+        microTags: ["Vit E", "Copper", "Mg", "B1"],
+      },
+      {
+        id: "la-arla-cheese",
+        foodId: "arla-protein-cheese-10",
+        name: "Arla Protein Mild 10% cheese",
+        searchTerm: "arla protein mild 10%",
+        category: "Dairy & eggs",
+        amount: 30,
+        unit: "g",
+        prepGroup: "assemble",
+        note: "180g grated: 120g folded in Keso sauce + 60g under Pecorino",
+        microTags: ["32.5g P/100g", "Calcium", "Zinc"],
+      },
+      {
+        id: "la-pecorino",
+        foodId: "pecorino",
+        name: "Pecorino",
+        searchTerm: "pecorino",
+        category: "Dairy & eggs",
+        amount: 12,
+        unit: "g",
+        prepGroup: "assemble",
+        note: "72g finely grated on top · 31% fat browns & crisps cleanly",
+        microTags: ["Calcium", "C15:0", "Golden crust"],
+      },
+      {
+        id: "la-sheets",
+        foodId: "lasagne-sheets",
+        name: "Lasagneplattor (dry)",
+        searchTerm: "lasagneplattor",
+        category: "Pantry",
+        amount: 45,
+        unit: "g",
+        prepGroup: "assemble",
+        note: "270g (~13–15 sheets = 3 layers in 30×22–25 cm dish)",
+        microTags: ["Selenium", "Carbs", "No pre-boil"],
+      },
+    ],
+  };
+}
 
 export function createDefaultBologneseMeal(): MealSlot {
   return {
@@ -647,6 +986,7 @@ export function createDefaultScheduleData(): FoodScheduleData {
         ],
       },
       createDefaultBologneseMeal(),
+      createDefaultLasagnaMeal(),
       {
         id: "dinner-kvarg",
         time: "04:30",
@@ -724,10 +1064,13 @@ export function createDefaultScheduleData(): FoodScheduleData {
     skippedMealIds: [],
     takenSupplementIds: [],
     bologneseBatchPortions: 5,
+    lasagnaBatchPortions: 6,
     cookedSteps: [],
+    lasagnaCookedSteps: [],
     restockPreset: "week-521",
     restockCounts: {
       bolognesePortions: 5,
+      lasagnaPortions: 0,
       kvargBowls: 2,
       workSandwiches: 5,
       eggKesoMeals: 7,

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Activity,
+  ArrowLeftRight,
   ChevronDown,
   ChevronUp,
   Info,
@@ -11,6 +12,7 @@ import {
 } from "lucide-react";
 import {
   calcDaySummary,
+  calcMainMealComparison,
   calcNutrientContributors,
 } from "../domain";
 import {
@@ -21,15 +23,41 @@ import {
   type MicroKey,
   type NutrientMeta,
 } from "../nutrition";
-import type { FoodScheduleData } from "../scheduleData";
+import type { DinnerMode, FoodScheduleData } from "../scheduleData";
 
-export function NutrientsPage({ data }: { data: FoodScheduleData }) {
+function signedDelta(diff: number, suffix = ""): string {
+  const rounded = Math.round(diff);
+  if (rounded === 0) return `0${suffix}`;
+  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)}${suffix}`;
+}
+
+export function NutrientsPage({
+  data,
+  onSetDinnerMode,
+}: {
+  data: FoodScheduleData;
+  onSetDinnerMode: (mode: DinnerMode) => void;
+}) {
   const [includeSupps, setIncludeSupps] = useState(true);
   const [scope, setScope] = useState<"planned" | "eaten">("planned");
   const [expandedKey, setExpandedKey] = useState<MicroKey | null>(null);
 
   const summary = calcDaySummary(data, includeSupps);
   const totals = scope === "planned" ? summary.planned : summary.eaten;
+  const comparison = calcMainMealComparison(data, includeSupps);
+
+  const isBeefMain =
+    data.daySettings.dinnerMode === "bolognese" ||
+    data.daySettings.dinnerMode === "lasagna";
+  const isLasagna = data.daySettings.dinnerMode === "lasagna";
+  const currentFull = isLasagna
+    ? comparison.lasagnaDay
+    : comparison.bologneseDay;
+  const otherFull = isLasagna
+    ? comparison.bologneseDay
+    : comparison.lasagnaDay;
+  const otherMode: DinnerMode = isLasagna ? "bolognese" : "lasagna";
+  const otherLabel = isLasagna ? "Compact Bolognese" : "Recomp Lasagna";
 
   const vitamins = MICRONUTRIENT_META.filter((m) => m.group === "vitamin");
   const minerals = MICRONUTRIENT_META.filter((m) => m.group === "mineral");
@@ -66,6 +94,12 @@ export function NutrientsPage({ data }: { data: FoodScheduleData }) {
           scope,
         )
       : [];
+
+    const otherPct =
+      isBeefMain && scope === "planned"
+        ? percentDV(otherFull.planned[meta.key], meta.rda)
+        : null;
+    const pctDelta = otherPct !== null ? pct - otherPct : 0;
 
     return (
       <div
@@ -109,8 +143,20 @@ export function NutrientsPage({ data }: { data: FoodScheduleData }) {
               Target: {formatNutrientValue(meta.rda, meta.unit)}
               {meta.isLimit ? " max" : "/day"}
             </span>
-            {pct > 100 && !meta.isLimit && (
-              <span className="surplus-note">Covered ({pct}%)</span>
+            {otherPct !== null && Math.abs(pctDelta) >= 3 ? (
+              <span
+                className={
+                  !meta.isLimit && pctDelta > 0 ? "surplus-note" : "muted"
+                }
+              >
+                {pctDelta > 0 ? "+" : "−"}
+                {Math.abs(pctDelta)}% vs {isLasagna ? "Bolo" : "Lasagna"}
+              </span>
+            ) : (
+              pct > 100 &&
+              !meta.isLimit && (
+                <span className="surplus-note">Covered ({pct}%)</span>
+              )
             )}
           </div>
         </button>
@@ -157,14 +203,53 @@ export function NutrientsPage({ data }: { data: FoodScheduleData }) {
             Calculated live for{" "}
             <strong>
               {data.daySettings.dinnerMode === "bolognese"
-                ? `Bolognese (${data.daySettings.beefFat} beef)`
-                : "Kvarg Bowl"}
+                ? `Compact Bolognese (${data.daySettings.beefFat} beef)`
+                : data.daySettings.dinnerMode === "lasagna"
+                  ? `Recomp Lasagna (${data.daySettings.beefFat} beef)`
+                  : "Kvarg Bowl"}
             </strong>{" "}
             · {data.daySettings.isWorkDay ? "Work Shift" : "Day Off"}
           </p>
         </div>
 
         <div className="nutrients-controls">
+          <div
+            className="segmented-control"
+            role="group"
+            aria-label="Compare dinner choice"
+          >
+            <button
+              type="button"
+              className={
+                data.daySettings.dinnerMode === "bolognese" ? "active" : ""
+              }
+              aria-pressed={data.daySettings.dinnerMode === "bolognese"}
+              onClick={() => onSetDinnerMode("bolognese")}
+            >
+              Bolognese
+            </button>
+            <button
+              type="button"
+              className={
+                data.daySettings.dinnerMode === "lasagna" ? "active" : ""
+              }
+              aria-pressed={data.daySettings.dinnerMode === "lasagna"}
+              onClick={() => onSetDinnerMode("lasagna")}
+            >
+              Lasagna
+            </button>
+            <button
+              type="button"
+              className={
+                data.daySettings.dinnerMode === "kvarg" ? "active" : ""
+              }
+              aria-pressed={data.daySettings.dinnerMode === "kvarg"}
+              onClick={() => onSetDinnerMode("kvarg")}
+            >
+              Kvarg
+            </button>
+          </div>
+
           <div
             className="segmented-control"
             role="group"
@@ -212,6 +297,80 @@ export function NutrientsPage({ data }: { data: FoodScheduleData }) {
           </div>
         </div>
       </header>
+
+      {isBeefMain && scope === "planned" && (
+        <section
+          className="nutrients-compare-banner"
+          aria-label={`Compare ${data.daySettings.dinnerMode} versus ${otherMode}`}
+        >
+          <div className="compare-head">
+            <span className="compare-label">
+              <ArrowLeftRight size={14} /> Full-day difference vs {otherLabel}
+            </span>
+            <button
+              type="button"
+              className="text-button compact-btn"
+              onClick={() => onSetDinnerMode(otherMode)}
+            >
+              Swap to {isLasagna ? "Bolognese" : "Lasagna"}
+            </button>
+          </div>
+          <div className="compare-chips">
+            <span className="cmp-chip">
+              {signedDelta(
+                currentFull.planned.kcal - otherFull.planned.kcal,
+                " kcal",
+              )}
+            </span>
+            <span
+              className={`cmp-chip ${currentFull.planned.protein >= otherFull.planned.protein ? "pos" : ""}`}
+            >
+              {signedDelta(
+                currentFull.planned.protein - otherFull.planned.protein,
+                "g Protein",
+              )}
+            </span>
+            <span className="cmp-chip">
+              {signedDelta(
+                currentFull.planned.carbs - otherFull.planned.carbs,
+                "g Carbs",
+              )}
+            </span>
+            <span className="cmp-chip">
+              {signedDelta(
+                currentFull.planned.fat - otherFull.planned.fat,
+                "g Fat",
+              )}
+            </span>
+            <span
+              className={`cmp-chip ${currentFull.planned.vitE >= otherFull.planned.vitE ? "pos" : ""}`}
+            >
+              Vit E{" "}
+              {signedDelta(
+                percentDV(currentFull.planned.vitE, 15) -
+                  percentDV(otherFull.planned.vitE, 15),
+                "% DV",
+              )}
+            </span>
+            <span
+              className={`cmp-chip ${currentFull.planned.calcium >= otherFull.planned.calcium ? "pos" : ""}`}
+            >
+              Ca{" "}
+              {signedDelta(
+                percentDV(currentFull.planned.calcium, 1000) -
+                  percentDV(otherFull.planned.calcium, 1000),
+                "% DV",
+              )}
+            </span>
+            <span
+              className={`cmp-chip ${currentFull.microsHit80 >= otherFull.microsHit80 ? "pos" : ""}`}
+            >
+              Coverage {currentFull.microsHit80}/{currentFull.microsTotal} vs{" "}
+              {otherFull.microsHit80}/{otherFull.microsTotal}
+            </span>
+          </div>
+        </section>
+      )}
 
       <section className="nutrients-hero" aria-label="Micronutrient overview">
         <div className="coverage-ring-card">

@@ -107,6 +107,7 @@ export function CircadianTimeline({
       "egg-keso": "Eggs",
       "pre-gym": "Gym",
       "dinner-bolognese": "Bolo",
+      "dinner-lasagna": "Lasagna",
       "dinner-kvarg": "Kvarg",
     };
     return [

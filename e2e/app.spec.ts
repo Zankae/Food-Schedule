@@ -54,10 +54,12 @@ test("iPad flow: single-day Food Schedule, toggles, live nutrients, Bolognese co
   await page.getByRole("button", { name: "Split 02:30 + 04:00" }).click();
   await expect(page.getByText("04:00 · Post-Gym")).toBeVisible();
 
-  // Switch dinner to Kvarg Bowl and verify Zinc/B-Complex activate
+  // Switch dinner to Lasagna and Kvarg Bowl, then back to Bolognese
   const dinnerGroup = page.getByRole("group", {
     name: "Tonight's dinner choice",
   });
+  await dinnerGroup.getByRole("button", { name: "Lasagna" }).click();
+  await expect(page.getByText("Recomp Lasagna")).toBeVisible();
   await dinnerGroup.getByRole("button", { name: "Kvarg Bowl" }).click();
   await expect(page.getByText("Kvarg & Kefir Bowl")).toBeVisible();
   await dinnerGroup.getByRole("button", { name: "Bolognese" }).click();
@@ -81,8 +83,8 @@ test("iPad flow: single-day Food Schedule, toggles, live nutrients, Bolognese co
     fullPage: true,
   });
 
-  // Navigate to Bolognese cook mode
-  await nav.getByRole("button", { name: "Bolognese", exact: true }).click();
+  // Navigate to Main Meal cook mode (Bolognese & Lasagna)
+  await nav.getByRole("button", { name: "Main Meal", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Compact Bolognese" }),
   ).toBeVisible();
@@ -91,6 +93,19 @@ test("iPad flow: single-day Food Schedule, toggles, live nutrients, Bolognese co
     path: "test-results/bolognese-ipad-portrait.png",
     fullPage: true,
   });
+
+  // Switch to Recomp Lasagna and verify 10% cheese melting note
+  await page
+    .getByRole("group", { name: "Choose main meal recipe" })
+    .getByRole("button", { name: /Recomp Lasagna/i })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Recomp Lasagna" }),
+  ).toBeVisible();
+  await page
+    .getByRole("group", { name: "Choose main meal recipe" })
+    .getByRole("button", { name: /Compact Bolognese/i })
+    .click();
 
   // Send pot to Coop List and test pack pricing & check-off persistence
   await page.getByRole("button", { name: /Send pot to Coop List/i }).click();
@@ -172,7 +187,7 @@ test("compact mobile layout (390px) does not overflow across tabs", async ({
   });
 
   const nav = page.getByRole("navigation", { name: "Main navigation" });
-  for (const tab of ["Nutrients", "Bolognese", "Coop List"]) {
+  for (const tab of ["Nutrients", "Main Meal", "Coop List"]) {
     await nav.getByRole("button", { name: tab, exact: true }).click();
     expect(
       await page.evaluate(

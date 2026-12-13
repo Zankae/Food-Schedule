@@ -304,6 +304,7 @@ export function IngredientModal({
       note: initial?.note,
       microTags: initial?.microTags,
       serveSide: initial?.serveSide,
+      prepGroup: initial?.prepGroup,
       customPer100,
     };
 
