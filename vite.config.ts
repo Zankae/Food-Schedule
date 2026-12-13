@@ -10,13 +10,13 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: "prompt",
+      registerType: "autoUpdate",
       injectRegister: null,
       manifest: {
         name: "Food Schedule",
         short_name: "Food Schedule",
         description:
-          "Single-day night-shift food schedule, macros, vitamins & minerals, Bolognese cook mode, and Coop Bäckebol restock list.",
+          "Single-day night-shift food schedule, macros, vitamins & minerals, Main Meal cook mode (Bolognese & Lasagna), and Coop Bäckebol restock list.",
         id: "./",
         start_url: "./",
         scope: "./",
@@ -41,7 +41,7 @@ export default defineConfig({
         navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,
         clientsClaim: true,
-        skipWaiting: false,
+        skipWaiting: true,
       },
     }),
   ],

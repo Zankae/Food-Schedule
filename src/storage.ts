@@ -293,19 +293,35 @@ export async function loadData(): Promise<FoodScheduleData> {
   }
 
   if (row.schemaVersion === 2) {
-    const parsedV2 = legacyV2ScheduleSchema.safeParse(row.data);
-    if (!parsedV2.success) return createDefaultScheduleData();
-    const migrated = migrateV2ToV3(parsedV2.data);
-    await saveData(migrated);
-    return migrated;
+    try {
+      const parsedV2 = legacyV2ScheduleSchema.safeParse(row.data);
+      if (!parsedV2.success) return createDefaultScheduleData();
+      const migrated = migrateV2ToV3(parsedV2.data);
+      try {
+        await saveData(migrated);
+      } catch {
+        // Keep migrated data in memory even if IndexedDB write is blocked
+      }
+      return migrated;
+    } catch {
+      return createDefaultScheduleData();
+    }
   }
 
   if (row.schemaVersion === 1) {
-    const parsedV1 = legacyV1ScheduleSchema.safeParse(row.data);
-    if (!parsedV1.success) return createDefaultScheduleData();
-    const migrated = migrateV1ToV3(parsedV1.data);
-    await saveData(migrated);
-    return migrated;
+    try {
+      const parsedV1 = legacyV1ScheduleSchema.safeParse(row.data);
+      if (!parsedV1.success) return createDefaultScheduleData();
+      const migrated = migrateV1ToV3(parsedV1.data);
+      try {
+        await saveData(migrated);
+      } catch {
+        // Keep migrated data in memory even if IndexedDB write is blocked
+      }
+      return migrated;
+    } catch {
+      return createDefaultScheduleData();
+    }
   }
 
   return createDefaultScheduleData();
