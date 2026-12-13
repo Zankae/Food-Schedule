@@ -7,7 +7,7 @@ import {
   type FoodScheduleData,
 } from "./scheduleData";
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 const id = z.string().min(1).max(200);
 const name = z.string().trim().min(1).max(160);
@@ -177,7 +177,51 @@ const legacyV1ScheduleSchema = z.object({
   checks: checksSchema,
 });
 
-function migrateV2ToV3(
+function migrateV3ToV4(
+  v3: z.infer<typeof scheduleSchema>,
+): FoodScheduleData {
+  const fresh = createDefaultScheduleData();
+  const freshById = new Map(fresh.meals.map((m) => [m.id, m]));
+  const updatedBolognese = createDefaultBologneseMeal();
+  const updatedLasagna = createDefaultLasagnaMeal();
+
+  let meals = v3.meals.map((meal) => {
+    if (meal.id === "dinner-bolognese") return updatedBolognese;
+    if (meal.id === "dinner-lasagna") return updatedLasagna;
+    const freshMeal = freshById.get(meal.id);
+    if (!freshMeal) return meal;
+    const freshIngById = new Map(freshMeal.ingredients.map((i) => [i.id, i]));
+    return {
+      ...meal,
+      ingredients: meal.ingredients.map((ing) => {
+        const freshIng = freshIngById.get(ing.id);
+        if (!freshIng || ing.note || !freshIng.note) return ing;
+        return { ...ing, note: freshIng.note, searchTerm: freshIng.searchTerm };
+      }),
+    };
+  });
+
+  if (!meals.some((m) => m.id === "dinner-lasagna")) {
+    const boloIdx = meals.findIndex((m) => m.id === "dinner-bolognese");
+    meals =
+      boloIdx >= 0
+        ? [
+            ...meals.slice(0, boloIdx + 1),
+            updatedLasagna,
+            ...meals.slice(boloIdx + 1),
+          ]
+        : [...meals, updatedLasagna];
+  }
+
+  return scheduleSchema.parse({
+    ...v3,
+    meals,
+    cookedSteps: [],
+    lasagnaCookedSteps: [],
+  }) as FoodScheduleData;
+}
+
+function migrateV2ToV4(
   v2: z.infer<typeof legacyV2ScheduleSchema>,
 ): FoodScheduleData {
   const hasLasagna = v2.meals.some((m) => m.id === "dinner-lasagna");
@@ -196,7 +240,7 @@ function migrateV2ToV3(
     }
   }
 
-  const migrated: FoodScheduleData = {
+  const v3 = scheduleSchema.parse({
     ...v2,
     meals,
     lasagnaBatchPortions: 6,
@@ -205,12 +249,12 @@ function migrateV2ToV3(
       ...v2.restockCounts,
       lasagnaPortions: 0,
     },
-  };
+  });
 
-  return scheduleSchema.parse(migrated) as FoodScheduleData;
+  return migrateV3ToV4(v3);
 }
 
-function migrateV1ToV3(
+function migrateV1ToV4(
   v1: z.infer<typeof legacyV1ScheduleSchema>,
 ): FoodScheduleData {
   const updatedBolognese = createDefaultBologneseMeal();
@@ -235,7 +279,7 @@ function migrateV1ToV3(
       ? { ...v1.restockCounts, bolognesePortions: 5 }
       : v1.restockCounts;
 
-  return migrateV2ToV3({
+  return migrateV2ToV4({
     ...v1,
     targets,
     daySettings: {
@@ -249,6 +293,12 @@ function migrateV1ToV3(
     restockCounts,
   });
 }
+
+const backupEnvelopeV4 = z.object({
+  app: z.literal("Food Schedule"),
+  schemaVersion: z.literal(4),
+  data: scheduleSchema,
+});
 
 const backupEnvelopeV3 = z.object({
   app: z.literal("Food Schedule"),
@@ -292,11 +342,27 @@ export async function loadData(): Promise<FoodScheduleData> {
     return parsed.data as FoodScheduleData;
   }
 
+  if (row.schemaVersion === 3) {
+    try {
+      const parsedV3 = scheduleSchema.safeParse(row.data);
+      if (!parsedV3.success) return createDefaultScheduleData();
+      const migrated = migrateV3ToV4(parsedV3.data);
+      try {
+        await saveData(migrated);
+      } catch {
+        // Keep migrated data in memory even if IndexedDB write is blocked
+      }
+      return migrated;
+    } catch {
+      return createDefaultScheduleData();
+    }
+  }
+
   if (row.schemaVersion === 2) {
     try {
       const parsedV2 = legacyV2ScheduleSchema.safeParse(row.data);
       if (!parsedV2.success) return createDefaultScheduleData();
-      const migrated = migrateV2ToV3(parsedV2.data);
+      const migrated = migrateV2ToV4(parsedV2.data);
       try {
         await saveData(migrated);
       } catch {
@@ -312,7 +378,7 @@ export async function loadData(): Promise<FoodScheduleData> {
     try {
       const parsedV1 = legacyV1ScheduleSchema.safeParse(row.data);
       if (!parsedV1.success) return createDefaultScheduleData();
-      const migrated = migrateV1ToV3(parsedV1.data);
+      const migrated = migrateV1ToV4(parsedV1.data);
       try {
         await saveData(migrated);
       } catch {
@@ -339,12 +405,14 @@ export async function saveData(data: FoodScheduleData): Promise<void> {
 export function parseBackup(text: string): FoodScheduleData {
   try {
     const json: unknown = JSON.parse(text);
+    const v4 = backupEnvelopeV4.safeParse(json);
+    if (v4.success) return v4.data.data as FoodScheduleData;
     const v3 = backupEnvelopeV3.safeParse(json);
-    if (v3.success) return v3.data.data as FoodScheduleData;
+    if (v3.success) return migrateV3ToV4(v3.data.data);
     const v2 = backupEnvelopeV2.safeParse(json);
-    if (v2.success) return migrateV2ToV3(v2.data.data);
+    if (v2.success) return migrateV2ToV4(v2.data.data);
     const v1 = backupEnvelopeV1.safeParse(json);
-    if (v1.success) return migrateV1ToV3(v1.data.data);
+    if (v1.success) return migrateV1ToV4(v1.data.data);
     throw new Error("Invalid schema");
   } catch {
     throw new Error(

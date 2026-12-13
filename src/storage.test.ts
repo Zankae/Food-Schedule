@@ -133,6 +133,60 @@ describe("Food Schedule storage and backups", () => {
     expect(migratedV2.restockCounts.lasagnaPortions).toBe(0);
     expect(migratedV2.packInfo["keso-4|g"]?.packPrice).toBe(36.9);
 
+    const legacyV3Backup = JSON.stringify({
+      app: "Food Schedule",
+      schemaVersion: 3,
+      data: {
+        ...fresh,
+        lasagnaCookedSteps: [1, 2],
+        meals: fresh.meals.map((m) =>
+          m.id === "dinner-bolognese"
+            ? {
+                ...m,
+                ingredients: m.ingredients.map((i) =>
+                  i.id === "bo-pasta" ? { ...i, amount: 75 } : i,
+                ),
+              }
+            : m.id === "dinner-lasagna"
+              ? {
+                  ...m,
+                  ingredients: m.ingredients.filter(
+                    (i) => i.foodId !== "wheat-flour",
+                  ),
+                }
+              : m,
+        ),
+        packInfo: {
+          "notfars 12% (swedish beef)|g": {
+            packSize: 800,
+            packPrice: 124,
+            availability: "found",
+            checkedAt: "2026-12-13T00:00:00Z",
+          },
+        },
+      },
+    });
+
+    const migratedV3 = parseBackup(legacyV3Backup);
+    const v4Bolo = migratedV3.meals.find((m) => m.id === "dinner-bolognese")!;
+    const v4Lasagna = migratedV3.meals.find((m) => m.id === "dinner-lasagna")!;
+    expect(v4Bolo.ingredients.find((i) => i.id === "bo-pasta")?.amount).toBe(
+      100,
+    );
+    expect(v4Bolo.ingredients.find((i) => i.id === "bo-spinach")?.amount).toBe(
+      80,
+    );
+    expect(
+      v4Lasagna.ingredients.some((i) => i.foodId === "wheat-flour"),
+    ).toBe(true);
+    expect(
+      v4Lasagna.ingredients.some((i) => i.foodId === "mushrooms-canned"),
+    ).toBe(true);
+    expect(migratedV3.lasagnaCookedSteps).toEqual([]);
+    expect(
+      migratedV3.packInfo["notfars 12% (swedish beef)|g"]?.packPrice,
+    ).toBe(124);
+
     expect(() => parseBackup('{"app":"This-Weeks-Recipe"}')).toThrow(
       /Food Schedule backup/,
     );

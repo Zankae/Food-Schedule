@@ -86,6 +86,7 @@ describe("Food Schedule app", () => {
       await screen.findByRole("heading", { name: "Recomp Lasagna" }),
     ).toBeVisible();
     expect(screen.getByText("Arla Protein Mild 10% cheese")).toBeVisible();
+    expect(screen.getByText("Vetemjöl (all-purpose flour)")).toBeVisible();
     expect(screen.getByText("Solroskärnor (raw, blended smooth)")).toBeVisible();
     expect(
       screen.getByText(/Why Arla Protein Mild 10% \+ Pecorino works here/i),

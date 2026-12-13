@@ -573,7 +573,7 @@ export function decimal(value: string): number | null {
 }
 
 export const quantity = (value: number) =>
-  new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(value);
+  new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 }).format(value);
 
 export const money = (value: number) =>
   `${new Intl.NumberFormat("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} kr`;
@@ -582,7 +582,9 @@ export const coopSearch = (term: string) =>
   `https://www.coop.se/handla/sok/?q=${encodeURIComponent(term)}`;
 
 export function displayAmount(amount: number, unit: Unit): string {
-  if (unit === "g" && amount >= 1000) return `${quantity(amount / 1000)} kg`;
-  if (unit === "ml" && amount >= 1000) return `${quantity(amount / 1000)} l`;
-  return `${quantity(amount)} ${unit}`;
+  const shown =
+    Math.abs(amount - Math.round(amount)) < 0.06 ? Math.round(amount) : amount;
+  if (unit === "g" && shown >= 1000) return `${quantity(shown / 1000)} kg`;
+  if (unit === "ml" && shown >= 1000) return `${quantity(shown / 1000)} l`;
+  return `${quantity(shown)} ${unit}`;
 }

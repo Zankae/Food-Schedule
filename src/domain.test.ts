@@ -4,6 +4,7 @@ import {
   calcDaySummary,
   calcMainMealComparison,
   calcNutrientContributors,
+  displayAmount,
   getShiftClockState,
   resolveSupplements,
   timeToShiftMinutes,
@@ -11,33 +12,35 @@ import {
 import { createDefaultScheduleData } from "./scheduleData";
 
 describe("Food Schedule nutrition & night-shift engine", () => {
-  it("calculates Compact Bolognese work-day macros and potassium close to the plan targets", () => {
+  it("calculates zero-waste Compact Bolognese work-day macros and potassium close to the plan targets", () => {
     const data = createDefaultScheduleData();
     const summary = calcDaySummary(data, false);
     const bolo = summary.meals.find((m) => m.id === "dinner-bolognese")!;
 
-    // Single portion Compact Bolognese (~835 kcal | 58g P | 65g C | 36g F)
-    expect(bolo.nutrition.kcal).toBeGreaterThan(820);
-    expect(bolo.nutrition.kcal).toBeLessThan(860);
-    expect(bolo.nutrition.protein).toBeGreaterThan(56);
-    expect(bolo.nutrition.protein).toBeLessThan(61);
-    expect(bolo.nutrition.carbs).toBeGreaterThan(62);
-    expect(bolo.nutrition.carbs).toBeLessThan(68);
-    expect(bolo.nutrition.fat).toBeGreaterThan(34);
-    expect(bolo.nutrition.fat).toBeLessThan(39);
+    // Single portion Compact Bolognese (whole 500g pasta, 400g spinach, 300g carrots, 160g mushrooms)
+    expect(bolo.nutrition.kcal).toBeGreaterThan(925);
+    expect(bolo.nutrition.kcal).toBeLessThan(965);
+    expect(bolo.nutrition.protein).toBeGreaterThan(60);
+    expect(bolo.nutrition.protein).toBeLessThan(66);
+    expect(bolo.nutrition.carbs).toBeGreaterThan(80);
+    expect(bolo.nutrition.carbs).toBeLessThan(88);
+    expect(bolo.nutrition.fat).toBeGreaterThan(35);
+    expect(bolo.nutrition.fat).toBeLessThan(40);
+    expect(bolo.nutrition.fiber).toBeGreaterThan(14);
 
-    // Full work-day total (~2,255 kcal | 181g P | 207g C | 77g F)
-    expect(summary.planned.kcal).toBeGreaterThan(2220);
-    expect(summary.planned.kcal).toBeLessThan(2310);
-    expect(summary.planned.protein).toBeGreaterThan(177);
-    expect(summary.planned.protein).toBeLessThan(188);
-    expect(summary.planned.fat).toBeGreaterThan(74);
-    expect(summary.planned.fat).toBeLessThan(82);
-    expect(summary.planned.potassium).toBeGreaterThan(3500);
-    expect(summary.planned.potassium).toBeLessThan(4200);
+    // Full work-day total (~2,372 kcal | 186g P | 225g C | 79g F | 30g fiber)
+    expect(summary.planned.kcal).toBeGreaterThan(2330);
+    expect(summary.planned.kcal).toBeLessThan(2420);
+    expect(summary.planned.protein).toBeGreaterThan(182);
+    expect(summary.planned.protein).toBeLessThan(192);
+    expect(summary.planned.fat).toBeGreaterThan(75);
+    expect(summary.planned.fat).toBeLessThan(83);
+    expect(summary.planned.fiber).toBeGreaterThanOrEqual(30);
+    expect(summary.planned.potassium).toBeGreaterThan(3900);
+    expect(summary.planned.potassium).toBeLessThan(4300);
   });
 
-  it("calculates Recomp Lasagna work-day macros, hits 21/21 micronutrients >= 80% DV, and balances ratios", () => {
+  it("calculates zero-waste Recomp Lasagna (1L milk + flour béchamel) macros, hits 21/21 micronutrients >= 80% DV, and balances ratios", () => {
     const data = createDefaultScheduleData();
     data.daySettings.dinnerMode = "lasagna";
 
@@ -45,30 +48,30 @@ describe("Food Schedule nutrition & night-shift engine", () => {
     const withSupps = calcDaySummary(data, true);
     const lasagna = foodOnly.meals.find((m) => m.id === "dinner-lasagna")!;
 
-    // Single slice (1/6 of 30x22-25cm tray): ~842 kcal | 67g P | 60g C | 37g F
-    expect(lasagna.nutrition.kcal).toBeGreaterThan(820);
-    expect(lasagna.nutrition.kcal).toBeLessThan(865);
-    expect(lasagna.nutrition.protein).toBeGreaterThan(65);
+    // Single slice (1/6 of 30x22-25cm tray): ~880 kcal | 67g P | 72g C | 36g F
+    expect(lasagna.nutrition.kcal).toBeGreaterThan(855);
+    expect(lasagna.nutrition.kcal).toBeLessThan(905);
+    expect(lasagna.nutrition.protein).toBeGreaterThan(64);
     expect(lasagna.nutrition.protein).toBeLessThan(70);
-    expect(lasagna.nutrition.carbs).toBeGreaterThan(56);
-    expect(lasagna.nutrition.carbs).toBeLessThan(64);
-    expect(lasagna.nutrition.fat).toBeGreaterThan(34);
+    expect(lasagna.nutrition.carbs).toBeGreaterThan(68);
+    expect(lasagna.nutrition.carbs).toBeLessThan(76);
+    expect(lasagna.nutrition.fat).toBeGreaterThan(33);
     expect(lasagna.nutrition.fat).toBeLessThan(40);
-    expect(lasagna.nutrition.fiber).toBeGreaterThan(10);
+    expect(lasagna.nutrition.fiber).toBeGreaterThan(11);
 
-    // Full work-day total (~2,268 kcal | 191g P | 201g C | 78g F)
-    expect(foodOnly.planned.kcal).toBeGreaterThan(2220);
-    expect(foodOnly.planned.kcal).toBeLessThan(2320);
+    // Full work-day total (~2,306 kcal | 190g P | 213g C | 78g F)
+    expect(foodOnly.planned.kcal).toBeGreaterThan(2260);
+    expect(foodOnly.planned.kcal).toBeLessThan(2355);
     expect(foodOnly.planned.protein).toBeGreaterThan(186);
     expect(foodOnly.planned.fat).toBeGreaterThan(74);
-    expect(foodOnly.planned.fat).toBeLessThan(83);
+    expect(foodOnly.planned.fat).toBeLessThan(82);
 
-    // Mineral ratios & Vitamin E boost from blended sunflower seeds
+    // Mineral ratios & Vitamin E boost from blended sunflower seeds + 400g spinach
     const znCu = withSupps.planned.zinc / withSupps.planned.copper;
     const kNa = withSupps.planned.potassium / withSupps.planned.sodium;
     expect(znCu).toBeGreaterThan(8);
     expect(znCu).toBeLessThan(15);
-    expect(kNa).toBeGreaterThan(1.0);
+    expect(kNa).toBeGreaterThan(1.05);
     expect(withSupps.planned.vitE).toBeGreaterThanOrEqual(12); // >= 80% of 15 mg DV
 
     // Compare live against Bolognese via calcMainMealComparison
@@ -78,7 +81,7 @@ describe("Food Schedule nutrition & night-shift engine", () => {
       cmp.bologneseDay.microsHit80,
     );
     expect(cmp.lasagnaPortion.protein).toBeGreaterThan(
-      cmp.bolognesePortion.protein + 7,
+      cmp.bolognesePortion.protein + 3,
     );
   });
 
@@ -99,7 +102,7 @@ describe("Food Schedule nutrition & night-shift engine", () => {
     expect(s12.planned.kcal - s5.planned.kcal).toBeCloseTo(112, 0);
     expect(s12.planned.fat - s5.planned.fat).toBeCloseTo(14, 1);
 
-    // Same switch works on Lasagna (133g beef per slice)
+    // Same switch works on Lasagna (133.33g beef per slice)
     const las12 = createDefaultScheduleData();
     las12.daySettings.dinnerMode = "lasagna";
     const las5 = createDefaultScheduleData();
@@ -107,7 +110,7 @@ describe("Food Schedule nutrition & night-shift engine", () => {
     las5.daySettings.beefFat = "5%";
     const l12 = calcDaySummary(las12, false);
     const l5 = calcDaySummary(las5, false);
-    expect(l12.planned.kcal - l5.planned.kcal).toBeCloseTo(74.5, 0);
+    expect(l12.planned.kcal - l5.planned.kcal).toBeCloseTo(74.7, 0);
     expect(l12.planned.fat - l5.planned.fat).toBeCloseTo(9.3, 1);
   });
 
@@ -188,12 +191,12 @@ describe("Food Schedule nutrition & night-shift engine", () => {
     expect(beef?.amount).toBe(1000);
     expect(muttiSauce?.amount).toBe(400);
     expect(muttiPuree?.amount).toBe(60);
-    expect(carrots?.amount).toBe(150);
+    expect(carrots?.amount).toBe(300);
     expect(mushrooms?.amount).toBe(160);
-    expect(spinach?.amount).toBe(250);
+    expect(spinach?.amount).toBe(400);
     expect(pepper?.amount).toBe(200);
     expect(oil?.amount).toBe(13);
-    expect(pasta?.amount).toBe(375);
+    expect(pasta?.amount).toBe(500);
 
     data.packInfo[beef!.itemKey] = {
       packSize: 500,
@@ -235,17 +238,33 @@ describe("Food Schedule nutrition & night-shift engine", () => {
     const rows = buildRestockShopping(data);
     const beef = rows.find((r) => r.name.includes("Nötfärs 12%"))!;
     const tomatoes = rows.find((r) => r.name.includes("Krossade tomater"))!;
-    const keso = rows.find((r) => /keso/i.test(r.name))!;
+    const milk = rows.find((r) => r.name.includes("Mellanmjölk"))!;
+    const flour = rows.find((r) => r.name.includes("Vetemjöl"))!;
+    const spinach = rows.find((r) => r.name.includes("spenat"))!;
+    const carrots = rows.find((r) => r.name.includes("carrots"))!;
+    const mushrooms = rows.find((r) => r.name.includes("champinjoner"))!;
     const cheese = rows.find((r) => r.name.includes("Arla Protein"))!;
     const seeds = rows.find((r) => r.name.includes("Solroskärnor"))!;
     const sheets = rows.find((r) => r.name.includes("Lasagneplattor"))!;
 
     expect(beef.amount).toBeLessThanOrEqual(800);
     expect(tomatoes.amount).toBeLessThanOrEqual(800);
-    expect(keso.amount).toBeLessThanOrEqual(500);
-    expect(cheese.amount).toBe(180);
-    expect(seeds.amount).toBe(72);
-    expect(sheets.amount).toBe(270);
+    expect(milk.amount).toBeLessThanOrEqual(1000);
+    expect(flour.amount).toBe(60);
+    expect(spinach.amount).toBeLessThanOrEqual(400);
+    expect(carrots.amount).toBe(300);
+    expect(mushrooms.amount).toBeLessThanOrEqual(160);
+    expect(cheese.amount).toBeLessThanOrEqual(250);
+    expect(seeds.amount).toBe(60);
+    expect(sheets.amount).toBeLessThanOrEqual(250);
+
+    // Clean whole-pack display formatting
+    expect(displayAmount(beef.amount, beef.unit)).toBe("800 g");
+    expect(displayAmount(milk.amount, milk.unit)).toBe("1 l");
+    expect(displayAmount(spinach.amount, spinach.unit)).toBe("400 g");
+    expect(displayAmount(mushrooms.amount, mushrooms.unit)).toBe("160 g");
+    expect(displayAmount(sheets.amount, sheets.unit)).toBe("250 g");
+    expect(displayAmount(cheese.amount, cheese.unit)).toBe("250 g");
 
     data.packInfo[beef.itemKey] = {
       packSize: 800,
@@ -253,9 +272,9 @@ describe("Food Schedule nutrition & night-shift engine", () => {
       availability: "found",
       checkedAt: "2026-12-13T00:00:00Z",
     };
-    data.packInfo[keso.itemKey] = {
-      packSize: 500,
-      packPrice: 36.9,
+    data.packInfo[milk.itemKey] = {
+      packSize: 1000,
+      packPrice: 11.95,
       availability: "found",
       checkedAt: "2026-12-13T00:00:00Z",
     };
@@ -265,16 +284,21 @@ describe("Food Schedule nutrition & night-shift engine", () => {
       availability: "found",
       checkedAt: "2026-12-13T00:00:00Z",
     };
+    data.packInfo[spinach.itemKey] = {
+      packSize: 400,
+      packPrice: 15.62,
+      availability: "found",
+      checkedAt: "2026-12-13T00:00:00Z",
+    };
 
     const pricedRows = buildRestockShopping(data);
-    expect(
-      pricedRows.find((r) => r.itemKey === beef.itemKey)?.packs,
-    ).toBe(1);
-    expect(
-      pricedRows.find((r) => r.itemKey === keso.itemKey)?.packs,
-    ).toBe(1);
-    expect(
-      pricedRows.find((r) => r.itemKey === tomatoes.itemKey)?.packs,
-    ).toBe(2);
+    expect(pricedRows.find((r) => r.itemKey === beef.itemKey)?.packs).toBe(1);
+    expect(pricedRows.find((r) => r.itemKey === milk.itemKey)?.packs).toBe(1);
+    expect(pricedRows.find((r) => r.itemKey === tomatoes.itemKey)?.packs).toBe(
+      2,
+    );
+    expect(pricedRows.find((r) => r.itemKey === spinach.itemKey)?.packs).toBe(
+      1,
+    );
   });
 });

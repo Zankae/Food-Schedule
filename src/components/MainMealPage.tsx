@@ -109,7 +109,7 @@ export function MainMealPage({
     0,
   );
 
-  // Bolognese simmering reduces raw weight ~25%; Lasagna ragu reduces ~24% + oven moisture loss ~8%
+  // Bolognese simmering reduces raw weight ~25%; Lasagna ragu reduces ~24%, 1L milk béchamel + squeezed spinach reduces ~20%, oven loss ~8%
   const perContainerGrams = isLasagna
     ? Math.round(
         (resolved
@@ -117,7 +117,13 @@ export function MainMealPage({
           .reduce((s, i) => s + i.amount, 0) *
           0.76 +
           resolved
-            .filter((i) => i.prepGroup !== "ragu")
+            .filter((i) => i.prepGroup === "sauce")
+            .reduce((s, i) => s + i.amount, 0) *
+            0.78 +
+          resolved
+            .filter(
+              (i) => i.prepGroup !== "ragu" && i.prepGroup !== "sauce",
+            )
             .reduce((s, i) => s + i.amount, 0)) *
           0.92,
       )
@@ -318,8 +324,8 @@ export function MainMealPage({
             <span className="scale-sep">·</span>
             <span>
               {isLasagna
-                ? `21/21 micros ≥80% DV · High-casein Keso + Arla 10% · Freezes cleanly`
-                : `~40% smaller volume (~545g plate) · Zero waste`}
+                ? `21/21 micros ≥80% DV · Full 1L milk + 400g spinach + ½ box sheets · Zero waste`
+                : `Whole 500g pasta + 400g spinach + 300g carrot + 160g mushrooms · Zero waste`}
             </span>
           </div>
           <div className="servings-control">
@@ -404,16 +410,20 @@ export function MainMealPage({
       </section>
 
       {isLasagna && (
-        <section className="cheese-science-note" aria-label="10% cheese melting guide">
+        <section
+          className="cheese-science-note"
+          aria-label="10% cheese melting guide"
+        >
           <Info size={17} />
           <div>
             <strong>Why Arla Protein Mild 10% + Pecorino works here:</strong>{" "}
-            Dry-grated 10% cheese turns rubbery under direct oven heat. Folding{" "}
-            <strong>⅔ into the hydrated Keso-sunflower white sauce</strong>{" "}
-            keeps it silky and melty between layers, while baking{" "}
-            <strong>covered with foil for 25 min</strong> melts the top layer
-            before <strong>Pecorino (31% fat)</strong> crisps into a golden
-            crust for the final 8–10 min.
+            Dry-grated 10% cheese turns rubbery under direct oven heat. Whisking{" "}
+            <strong>180g into the hot flour-thickened 1L milk béchamel</strong>{" "}
+            (off-heat) uses gelatinized starch to keep it silky and glossy
+            between layers with zero leftover milk, while baking{" "}
+            <strong>covered with foil for 25 min</strong> melts the top 70g
+            gently before <strong>Pecorino (31% fat)</strong> crisps into a
+            golden crust for the final 8–10 min.
           </div>
         </section>
       )}
@@ -454,7 +464,7 @@ export function MainMealPage({
 
               <div className="prep-group-block">
                 <h3 className="prep-group-title">
-                  2. Creamy Keso-Spinach Sauce (Stick-Blend)
+                  2. 1L Milk Cheese-Béchamel & Spinach
                 </h3>
                 <ul className="bolo-ing-list">
                   {sauceIngredients.map((item) => renderPrepRow(item))}
